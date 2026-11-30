@@ -515,13 +515,13 @@
 
     <div class="intro">
       <h1>ثبت درخواست خرید</h1>
-      <p>اطلاعات خود را وارد کنید تا درخواست خرید شما برای بررسی ثبت شود.</p>
+      <p>اطلاعات تحویل را وارد کنید؛ پس از ثبت سفارش، برای پرداخت امن به درگاه زیبال منتقل می‌شوید.</p>
     </div>
 
     <div class="steps">
       <div class="step">۱. انتخاب محصول</div>
       <div class="step active">۲. اطلاعات خریدار</div>
-      <div class="step">۳. ثبت درخواست خرید</div>
+      <div class="step">۳. پرداخت آنلاین</div>
     </div>
 
     <div class="layout">
@@ -636,7 +636,7 @@
             </div>
 
             <div class="security-note" style="margin:0 0 12px">
-              توجه: ارسال معمول سفارش‌ها به‌صورت پس‌کرایه است؛ هزینه حمل مطابق تعرفه شرکت پست هنگام تحویل از گیرنده دریافت می‌شود و در مبلغ کالاها محاسبه نشده است. اگر امکان پس‌کرایه فراهم نباشد، روش و هزینه جایگزین پیش از تأیید نهایی به شما اعلام خواهد شد.
+              پرداخت بهای کالاها پس از ثبت سفارش از طریق درگاه امن زیبال انجام می‌شود. هزینه ارسال به‌صورت پس‌کرایه است و هنگام تحویل، جداگانه توسط شرکت حمل‌ونقل دریافت می‌شود.
             </div>
 
             <button
@@ -645,7 +645,7 @@
               type="submit"
               disabled
             >
-              ثبت درخواست خرید
+              ثبت سفارش و پرداخت آنلاین
             </button>
 
           </form>
@@ -684,7 +684,7 @@
           </div>
 
           <div class="security-note" style="margin-top:12px">
-            مبلغ بالا فقط شامل بهای کالاهاست. هزینه حمل معمولاً به‌صورت پس‌کرایه و بر اساس تعرفه شرکت پست هنگام تحویل دریافت می‌شود؛ در صورت نیاز به روش دیگر، جزئیات پیش از تأیید نهایی به شما اعلام خواهد شد.
+            مبلغ بالا شامل بهای کالاهاست و هزینه ارسال جداگانه به‌صورت پس‌کرایه هنگام تحویل دریافت می‌شود.
           </div>
 
           <button id="retryButton" class="retry-btn" type="button">
@@ -697,7 +697,7 @@
           </div>
 
           <div class="security-note">
-            ثبت این فرم فقط درخواست خرید را ثبت می‌کند و به معنی انعقاد قرارداد، تأیید نهایی سفارش یا پرداخت نیست. پس از بررسی موجودی و نشانی، مبلغ نهایی، هزینه ارسال و روش پرداخت به شما اعلام می‌شود. سفارش فقط پس از موافقت شما با جزئیات نهایی و تأیید فروشگاه قطعی خواهد شد؛ اگر شرایط اعلام‌شده را نپذیرید، می‌توانید پیش از قطعی‌شدن سفارش از ادامه خرید منصرف شوید. درگاه پرداخت آنلاین در حال حاضر فعال نیست و نیازی به ارسال اطلاعات محرمانه بانکی نیست.
+            پس از ثبت سفارش، مبلغ کالاها در درگاه زیبال پرداخت می‌شود. اطلاعات کارت بانکی فقط در صفحه رسمی درگاه وارد می‌شود و کیف مارکت اطلاعات کارت شما را دریافت یا ذخیره نمی‌کند. هزینه ارسال پس‌کرایه است.
           </div>
 
         </div>
@@ -719,6 +719,7 @@
   // تنظیمات اتصال به Supabase
   const SUPABASE_URL = "https://vtderzmdfobjrgbzrwmm.supabase.co";
   const SUPABASE_KEY = "sb_publishable_fv1LNGMoRSXVo0NbvljCMQ_Ih9h80QI";
+  const PAYMENT_API_URL = "https://api.kif-market.ir";
 
   const cartItemsElement = document.getElementById("cartItems");
   const totalElement = document.getElementById("totalPrice");
@@ -1179,54 +1180,48 @@
         );
       }
 
-      // حفظ اطلاعات فاکتور پیش از پاک‌سازی سبد خرید
-      const invoiceItems = productsInCart.map(item => ({...item}));
-      const invoiceAmount = totalAmount;
+      // آغاز پرداخت پس از ثبت موفق سفارش؛ شناسه تکرارپذیری تا پایان پرداخت حفظ می‌شود.
+      showMessage("سفارش ثبت شد؛ در حال اتصال امن به درگاه پرداخت...", "info");
+      const paymentResponse = await fetch(PAYMENT_API_URL + "/payment/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          order_id: String(result.order_id),
+          mobile: customer.customer_phone
+        })
+      });
 
-      // فقط پس از تأیید موفقیت سرور، سبد خرید پاک می‌شود.
-      localStorage.removeItem("km_cart");
+      let paymentResult;
       try {
-        const savedPending = JSON.parse(localStorage.getItem(IDEMPOTENCY_STORAGE_KEY) || "null");
-        if (savedPending && savedPending.key === requestIdentity.key) {
-          localStorage.removeItem(IDEMPOTENCY_STORAGE_KEY);
-        }
-      } catch (storageError) {
-        // سفارش در سرور ثبت شده؛ خطای پاک‌سازی شناسه نباید موفقیت را به شکست تبدیل کند.
-        console.warn("Could not clear pending order identity:", storageError);
+        paymentResult = await paymentResponse.json();
+      } catch {
+        throw new Error("سفارش ثبت شده، اما پاسخ درگاه قابل خواندن نیست. دوباره تلاش کن؛ سفارش تکراری ساخته نمی‌شود.");
       }
 
-      productsInCart = [];
-      orderCompleted = true;
+      if (!paymentResponse.ok || !paymentResult.success || !paymentResult.payment_url) {
+        throw new Error(paymentResult.error || "سفارش ثبت شد، اما ایجاد پرداخت انجام نشد. برای تلاش مجدد دوباره دکمه را بزن.");
+      }
 
-      cartItemsElement.textContent =
-        "درخواست خرید شما با موفقیت ثبت شد.";
+      const paymentUrl = new URL(paymentResult.payment_url);
+      if (paymentUrl.protocol !== "https:" || paymentUrl.hostname !== "gateway.zibal.ir" || !/^\\/start\\/[0-9]+$/.test(paymentUrl.pathname)) {
+        throw new Error("نشانی دریافتی درگاه معتبر نیست. سفارش ثبت شده؛ برای پیگیری با پشتیبانی تماس بگیر.");
+      }
 
-      // مبلغ کالاها پس از ثبت موفق سفارش در خلاصه باقی می‌ماند.
-
-      showMessage(
-        "درخواست خرید شما با موفقیت ثبت شد. کد پیگیری: " +
-        result.order_id +
-        "؛ هزینه ارسال و مبلغ نهایی پس از بررسی به شما اعلام می‌شود.",
-        "success"
-      );
-      renderInvoice(result.order_id, customer, invoiceItems, invoiceAmount);
-
-      submitButton.textContent = "درخواست خرید ثبت شد";
-      submitButton.disabled = true;
-
-      retryButton.style.display = "none";
+      submitButton.textContent = "در حال انتقال به درگاه...";
+      showMessage("سفارش ثبت شد. اکنون به صفحه امن پرداخت زیبال منتقل می‌شوی.", "success");
+      window.location.assign(paymentUrl.toString());
 
     } catch (error) {
       console.error("Order submission error:", error);
 
       const errorText = error.name === "AbortError"
-        ? "زمان انتظار برای پاسخ سرور تمام شد. پیش از تلاش مجدد، وضعیت سفارش را بررسی کن تا سفارش تکراری ثبت نشود."
+        ? "زمان انتظار برای پاسخ سرور تمام شد. تلاش دوباره با همان شناسه انجام می‌شود و سفارش تکراری ایجاد نخواهد شد."
         : error.message || "خطا در ارتباط با سرور.";
 
       showMessage(errorText, "error");
 
       submitButton.disabled = false;
-      submitButton.textContent = "تلاش دوباره برای ثبت سفارش";
+      submitButton.textContent = "تلاش دوباره برای ثبت سفارش و پرداخت";
 
     } finally {
       isSubmitting = false;

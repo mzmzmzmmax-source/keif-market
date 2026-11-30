@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f2e9">
+  <title>نتیجه پرداخت | کیف مارکت</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap">
+  <style>
+    :root{--bg:#f7f2e9;--paper:#fffdf9;--ink:#30251e;--muted:#8c7d70;--line:#e9dfd2;--brown:#79543c;--dark:#4a3629;--green:#42603b}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--ink);font-family:Vazirmatn,Tahoma,sans-serif;line-height:2;min-height:100vh;display:grid;place-items:center;padding:20px}
+    main{width:min(100%,560px);background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:30px;box-shadow:0 12px 35px #4b352012;text-align:center}
+    .mark{width:64px;height:64px;margin:0 auto 14px;border-radius:20px;background:#eaf2e6;color:var(--green);display:grid;place-items:center;font-size:34px}
+    h1{font-size:23px;margin:0 0 8px}
+    p{font-size:14px;color:var(--muted);margin:8px 0}
+    .order{margin:18px 0;padding:12px;background:#f8f3ec;border-radius:12px;color:var(--brown);font-weight:700}
+    a{display:inline-block;margin-top:18px;background:var(--brown);color:white;text-decoration:none;padding:11px 22px;border-radius:12px;font-weight:700}
+    small{display:block;color:var(--muted);font-size:11px;margin-top:18px}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="mark" aria-hidden="true">✓</div>
+    <h1>پرداخت با موفقیت تأیید شد</h1>
+    <p>پرداخت شما توسط سرور کیف مارکت تأیید شده است. از خرید شما سپاسگزاریم.</p>
+    <div class="order" id="orderNumber">در حال دریافت کد سفارش...</div>
+    <p>هزینه ارسال به‌صورت پس‌کرایه و هنگام تحویل مرسوله دریافت می‌شود. پس از ارسال، کد رهگیری برای شما ارسال خواهد شد.</p>
+    <a href="./index.html">بازگشت به فروشگاه</a>
+    <small>اگر مبلغی از حساب شما کسر شده اما این صفحه را نمی‌بینید، پیش از پرداخت مجدد با پشتیبانی تماس بگیرید.</small>
+  </main>
+  <script>
+    (function () {
+      const params = new URLSearchParams(location.search);
+      const orderId = params.get("order_id") || "";
+      const verifiedReturn = params.get("status") === "success" && /^[1-9][0-9]{0,17}$/.test(orderId);
+      const target = document.getElementById("orderNumber");
+      if (verifiedReturn) {
+        target.textContent = "شماره سفارش: " + orderId;
+        try {
+          localStorage.removeItem("km_cart");
+          localStorage.removeItem("km_pending_order_v1");
+        } catch (error) {
+          console.warn("Could not clear local cart after payment:", error);
+        }
+      } else {
+        target.textContent = "نتیجه پرداخت قابل تأیید نیست";
+        document.querySelector("h1").textContent = "وضعیت پرداخت نامشخص است";
+        document.querySelector("main > p").textContent = "برای بررسی وضعیت سفارش، لطفاً با پشتیبانی کیف مارکت تماس بگیرید.";
+      }
+    })();
+  </script>
+</body>
+</html>

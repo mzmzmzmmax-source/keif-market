@@ -779,25 +779,38 @@
       hex.slice(12, 16) + "-" + hex.slice(16, 20) + "-" + hex.slice(20);
   }
 
+  function createReceiptToken() {
+    if (!window.crypto || typeof window.crypto.getRandomValues !== "function") {
+      throw new Error("مرورگر امکان ساخت شناسه امن فاکتور را ندارد.");
+    }
+    const bytes = new Uint8Array(32);
+    window.crypto.getRandomValues(bytes);
+    return Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+  }
+
   async function getPendingOrderIdentity(payload) {
     const fingerprint = await createRequestFingerprint(payload);
     let pending = null;
-
     try {
       pending = JSON.parse(localStorage.getItem(IDEMPOTENCY_STORAGE_KEY) || "null");
     } catch {
       throw new Error("اطلاعات موقت ثبت سفارش قابل خواندن نیست؛ حافظه مرورگر را بررسی کن.");
     }
 
-    if (
-      pending &&
-      pending.fingerprint === fingerprint &&
-      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(pending.key || "")
-    ) {
-      return { key: pending.key, fingerprint };
+    const validKey = pending &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(pending.key || "");
+    const validToken = pending &&
+      /^[A-Za-z0-9_-]{40,64}$/.test(pending.receipt_token || "");
+
+    if (validKey && pending.fingerprint === fingerprint && validToken) {
+      return { key: pending.key, fingerprint, receipt_token: pending.receipt_token };
     }
 
-    const identity = { key: createIdempotencyUuid(), fingerprint };
+    const identity = {
+      key: validKey && pending.fingerprint === fingerprint ? pending.key : createIdempotencyUuid(),
+      fingerprint,
+      receipt_token: validToken && pending.fingerprint === fingerprint ? pending.receipt_token : createReceiptToken()
+    };
     try {
       localStorage.setItem(IDEMPOTENCY_STORAGE_KEY, JSON.stringify(identity));
     } catch {
@@ -1142,73 +1155,40 @@
 
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 25000);
-      let response;
-
+      let paymentResponse;
       try {
-        response = await fetch(
-          SUPABASE_URL + "/functions/v1/create-order",
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "apikey": SUPABASE_KEY
-            },
-            body: JSON.stringify({
-              ...payload,
-              idempotency_key: requestIdentity.key
-            }),
-            signal: controller.signal
-          }
-        );
+        paymentResponse = await fetch(PAYMENT_API_URL + "/payment/create", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...payload,
+            idempotency_key: requestIdentity.key,
+            receipt_token: requestIdentity.receipt_token
+          }),
+          signal: controller.signal
+        });
       } finally {
         clearTimeout(timeoutId);
       }
-
-      let result;
-
-      try {
-        result = await response.json();
-      } catch {
-        throw new Error(
-          "پاسخ سرور قابل خواندن نیست. وضعیت سفارش را قبل از تلاش مجدد بررسی کن."
-        );
-      }
-
-      if (!response.ok || !result.success) {
-        throw new Error(
-          result.error || "ثبت سفارش انجام نشد."
-        );
-      }
-
-      // آغاز پرداخت پس از ثبت موفق سفارش؛ شناسه تکرارپذیری تا پایان پرداخت حفظ می‌شود.
-      showMessage("سفارش ثبت شد؛ در حال اتصال امن به درگاه پرداخت...", "info");
-      const paymentResponse = await fetch(PAYMENT_API_URL + "/payment/create", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          order_id: String(result.order_id),
-          mobile: customer.customer_phone
-        })
-      });
 
       let paymentResult;
       try {
         paymentResult = await paymentResponse.json();
       } catch {
-        throw new Error("سفارش ثبت شده، اما پاسخ درگاه قابل خواندن نیست. دوباره تلاش کن؛ سفارش تکراری ساخته نمی‌شود.");
+        throw new Error("پاسخ سرور پرداخت قابل خواندن نیست. می‌توانی با همان سبد خرید دوباره تلاش کنی.");
       }
 
       if (!paymentResponse.ok || !paymentResult.success || !paymentResult.payment_url) {
-        throw new Error(paymentResult.error || "سفارش ثبت شد، اما ایجاد پرداخت انجام نشد. برای تلاش مجدد دوباره دکمه را بزن.");
+        throw new Error(paymentResult.error || "ایجاد درخواست پرداخت انجام نشد.");
       }
 
       const paymentUrl = new URL(paymentResult.payment_url);
-      if (paymentUrl.protocol !== "https:" || paymentUrl.hostname !== "gateway.zibal.ir" || !/^\/start\/[0-9]+$/.test(paymentUrl.pathname)) {
-        throw new Error("نشانی دریافتی درگاه معتبر نیست. سفارش ثبت شده؛ برای پیگیری با پشتیبانی تماس بگیر.");
+      if (paymentUrl.protocol !== "https:" || paymentUrl.hostname !== "gateway.zibal.ir" || !/^\\/start\\/[0-9]+$/.test(paymentUrl.pathname)) {
+        throw new Error("نشانی دریافتی درگاه معتبر نیست. لطفاً دوباره تلاش کن.");
       }
 
       submitButton.textContent = "در حال انتقال به درگاه...";
-      showMessage("سفارش ثبت شد. اکنون به صفحه امن پرداخت زیبال منتقل می‌شوی.", "success");
+      showMessage("موجودی سبد خرید موقتاً رزرو شد. اکنون به صفحه امن پرداخت زیبال منتقل می‌شوی.", "success");
       window.location.assign(paymentUrl.toString());
 
     } catch (error) {

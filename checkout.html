@@ -1183,7 +1183,7 @@
       }
 
       const paymentUrl = new URL(paymentResult.payment_url);
-      if (paymentUrl.protocol !== "https:" || paymentUrl.hostname !== "gateway.zibal.ir" || !/^\\/start\\/[0-9]+$/.test(paymentUrl.pathname)) {
+      if (paymentUrl.protocol !== "https:" || paymentUrl.hostname !== "gateway.zibal.ir" || !/^\/start\/[0-9]+$/.test(paymentUrl.pathname)) {
         throw new Error("نشانی دریافتی درگاه معتبر نیست. لطفاً دوباره تلاش کن.");
       }
 

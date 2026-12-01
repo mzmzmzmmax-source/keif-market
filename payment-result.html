@@ -4,53 +4,157 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f7f2e9">
-  <title>نتیجه پرداخت | کیف مارکت</title>
+  <title>نتیجه پرداخت و فاکتور | کیف مارکت</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap">
   <style>
-    :root{--bg:#f7f2e9;--paper:#fffdf9;--ink:#30251e;--muted:#8c7d70;--line:#e9dfd2;--brown:#79543c;--dark:#4a3629;--green:#42603b}
+    :root{--bg:#f7f2e9;--paper:#fffdf9;--ink:#30251e;--muted:#8c7d70;--line:#e9dfd2;--brown:#79543c;--dark:#4a3629;--green:#42603b;--red:#a43f35}
     *{box-sizing:border-box}
-    body{margin:0;background:var(--bg);color:var(--ink);font-family:Vazirmatn,Tahoma,sans-serif;line-height:2;min-height:100vh;display:grid;place-items:center;padding:20px}
-    main{width:min(100%,560px);background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:30px;box-shadow:0 12px 35px #4b352012;text-align:center}
-    .mark{width:64px;height:64px;margin:0 auto 14px;border-radius:20px;background:#eaf2e6;color:var(--green);display:grid;place-items:center;font-size:34px}
-    h1{font-size:23px;margin:0 0 8px}
-    p{font-size:14px;color:var(--muted);margin:8px 0}
-    .order{margin:18px 0;padding:12px;background:#f8f3ec;border-radius:12px;color:var(--brown);font-weight:700}
-    a{display:inline-block;margin-top:18px;background:var(--brown);color:white;text-decoration:none;padding:11px 22px;border-radius:12px;font-weight:700}
-    small{display:block;color:var(--muted);font-size:11px;margin-top:18px}
+    body{margin:0;background:var(--bg);color:var(--ink);font-family:Vazirmatn,Tahoma,sans-serif;line-height:1.9;padding:24px 12px}
+    main{width:min(100%,850px);margin:24px auto;background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:clamp(18px,4vw,32px);box-shadow:0 12px 35px #4b352012}
+    .status{text-align:center;padding:8px 0 20px;border-bottom:1px solid var(--line)}
+    .mark{width:58px;height:58px;margin:0 auto 10px;border-radius:18px;background:#eaf2e6;color:var(--green);display:grid;place-items:center;font-size:30px}
+    h1{font-size:23px;margin:0 0 6px}
+    p{font-size:13px;color:var(--muted);margin:6px 0}
+    #message{margin:15px 0;padding:12px;border-radius:11px;background:#f3eee5;color:var(--brown);font-size:13px;text-align:center}
+    #message.error{background:#fbe9e6;color:var(--red)}
+    #invoice{display:none;background:#fff;border:1px solid var(--line);border-radius:15px;padding:clamp(12px,3vw,24px);margin-top:20px}
+    .invoice-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;border-bottom:2px solid var(--brown);padding-bottom:14px}
+    h2{font-size:20px;margin:0}
+    h3{font-size:14px;margin:20px 0 8px}
+    .muted,small{color:var(--muted);font-size:11px}
+    .meta,.customer{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;margin:14px 0;font-size:12px}
+    .wide{grid-column:1/-1}
+    .table-wrap{overflow-x:auto}
+    table{width:100%;border-collapse:collapse;min-width:520px;font-size:12px;margin:12px 0}
+    th,td{padding:9px 7px;border-bottom:1px solid var(--line);text-align:right}
+    th{background:#f8f3ec}
+    .totals{border-top:2px solid var(--brown);padding-top:12px;margin-top:12px;font-size:13px}
+    .total-row{display:flex;justify-content:space-between;gap:10px;padding:4px 0}
+    .grand{font-size:17px;font-weight:800;color:var(--brown)}
+    .note{background:#f8f3ec;border-radius:10px;padding:11px;margin-top:13px;font-size:11px}
+    .actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:20px}
+    button,.home{border:0;border-radius:11px;padding:11px 18px;background:var(--brown);color:white;font:inherit;font-size:12px;font-weight:700;text-decoration:none;cursor:pointer}
+    .secondary{background:var(--brown-light,#eee3d4);color:var(--brown)}
+    @media(max-width:520px){main{margin:8px auto}.invoice-head{flex-direction:column}.meta,.customer{grid-template-columns:1fr}.wide{grid-column:auto}}
+    @media print{
+      body{background:#fff;padding:0}
+      body *{visibility:hidden!important}
+      #invoice,#invoice *{visibility:visible!important}
+      #invoice{display:block!important;position:absolute;inset:0;width:100%;margin:0;border:0;border-radius:0;box-shadow:none}
+      .actions,.status{display:none!important}
+      @page{size:A4;margin:13mm}
+    }
   </style>
 </head>
 <body>
   <main>
-    <div class="mark" aria-hidden="true">✓</div>
-    <h1>پرداخت با موفقیت تأیید شد</h1>
-    <p>پرداخت شما توسط سرور کیف مارکت تأیید شده است. از خرید شما سپاسگزاریم.</p>
-    <div class="order" id="orderNumber">در حال دریافت کد سفارش...</div>
-    <p>هزینه ارسال به‌صورت پس‌کرایه و هنگام تحویل مرسوله دریافت می‌شود. پس از ارسال، کد رهگیری برای شما ارسال خواهد شد.</p>
-    <a href="./index.html">بازگشت به فروشگاه</a>
-    <small>اگر مبلغی از حساب شما کسر شده اما این صفحه را نمی‌بینید، پیش از پرداخت مجدد با پشتیبانی تماس بگیرید.</small>
+    <section class="status">
+      <div class="mark" id="statusMark" aria-hidden="true">✓</div>
+      <h1 id="pageTitle">در حال بررسی نتیجه پرداخت</h1>
+      <p id="pageDescription">در حال دریافت فاکتور تأییدشده از سرور کیف مارکت...</p>
+    </section>
+    <div id="message" role="status" aria-live="polite">لطفاً چند لحظه صبر کنید.</div>
+    <section id="invoice" aria-label="فاکتور خرید">
+      <div id="invoiceContent"></div>
+      <div class="actions">
+        <button type="button" id="printButton">چاپ / ذخیره PDF</button>
+        <a class="home" href="./index.html">بازگشت به فروشگاه</a>
+      </div>
+    </section>
+    <div class="actions" id="fallbackActions" style="display:none">
+      <a class="home" href="./index.html">بازگشت به فروشگاه</a>
+    </div>
   </main>
-  <script>
-    (function () {
-      const params = new URLSearchParams(location.search);
-      const orderId = params.get("order_id") || "";
-      const verifiedReturn = params.get("status") === "success" && /^[1-9][0-9]{0,17}$/.test(orderId);
-      const target = document.getElementById("orderNumber");
-      if (verifiedReturn) {
-        target.textContent = "شماره سفارش: " + orderId;
-        try {
-          localStorage.removeItem("km_cart");
-          localStorage.removeItem("km_pending_order_v1");
-        } catch (error) {
-          console.warn("Could not clear local cart after payment:", error);
-        }
-      } else {
-        target.textContent = "نتیجه پرداخت قابل تأیید نیست";
-        document.querySelector("h1").textContent = "وضعیت پرداخت نامشخص است";
-        document.querySelector("main > p").textContent = "برای بررسی وضعیت سفارش، لطفاً با پشتیبانی کیف مارکت تماس بگیرید.";
-      }
-    })();
-  </script>
+<script>
+(function(){
+  "use strict";
+  const API="https://api.kif-market.ir";
+  const params=new URLSearchParams(location.search);
+  const orderId=params.get("order_id")||"";
+  const verified=params.get("status")==="success"&&/^[1-9][0-9]{0,17}$/.test(orderId);
+  const message=document.getElementById("message");
+  const invoice=document.getElementById("invoice");
+  const money=n=>Number(n||0).toLocaleString("fa-IR")+" تومان";
+  const esc=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  function fail(text){
+    document.getElementById("pageTitle").textContent="دریافت فاکتور با مشکل روبه‌رو شد";
+    document.getElementById("pageDescription").textContent="نتیجه پرداخت را دوباره پرداخت نکنید؛ برای پیگیری از پشتیبانی کمک بگیرید.";
+    document.getElementById("statusMark").textContent="!";
+    message.className="error";message.textContent=text;
+    document.getElementById("fallbackActions").style.display="flex";
+  }
+  function render(data){
+    const order=data.order||{};
+    const items=Array.isArray(data.items)?data.items:[];
+    const fullName=[order.customer_first_name,order.customer_last_name].filter(Boolean).join(" ");
+    const date=order.created_at?new Date(order.created_at).toLocaleString("fa-IR"):"—";
+    const rows=items.map((item,i)=>`<tr>
+      <td>${(i+1).toLocaleString("fa-IR")}</td>
+      <td>${esc(item.product_name||item.name||"محصول")}</td>
+      <td>${esc(item.variant_name||"—")}</td>
+      <td>${Number(item.quantity||0).toLocaleString("fa-IR")}</td>
+      <td>${money(item.unit_price)}</td>
+      <td>${money(item.line_total??(Number(item.unit_price||0)*Number(item.quantity||0)))}</td>
+    </tr>`).join("");
+    const subtotal=Number(order.subtotal??order.total_amount??0);
+    const shipping=Number(order.shipping_fee||0);
+    const total=Number(order.total_amount??(subtotal+shipping));
+    document.getElementById("invoiceContent").innerHTML=`
+      <div class="invoice-head">
+        <div><h2>فاکتور خرید KIF MARKET</h2><small>رسید پرداخت تأییدشده</small></div>
+        <div><strong>شماره سفارش: ${esc(order.id||orderId)}</strong><br><small>تاریخ: ${esc(date)}</small></div>
+      </div>
+      <h3>اطلاعات خریدار</h3>
+      <div class="customer">
+        <div>نام و نام خانوادگی: <strong>${esc(fullName)}</strong></div>
+        <div>شماره موبایل: <strong dir="ltr">${esc(order.customer_phone)}</strong></div>
+        <div>استان و شهر: ${esc(order.province)}، ${esc(order.city)}</div>
+        <div>کد پستی: ${esc(order.postal_code)}</div>
+        <div class="wide">نشانی: ${esc(order.full_address)}</div>
+      </div>
+      <h3>اقلام خرید</h3>
+      <div class="table-wrap"><table><thead><tr><th>ردیف</th><th>محصول</th><th>رنگ</th><th>تعداد</th><th>قیمت واحد</th><th>جمع</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="totals">
+        <div class="total-row"><span>جمع کالاها</span><strong>${money(subtotal)}</strong></div>
+        <div class="total-row"><span>هزینه ارسال</span><strong>پس‌کرایه</strong></div>
+        <div class="total-row grand"><span>مبلغ پرداخت‌شده بابت کالاها</span><strong>${money(total)}</strong></div>
+      </div>
+      <div class="note">وضعیت پرداخت: <strong>پرداخت آنلاین تأیید شده</strong>${order.payment_reference_id? " | شماره مرجع: "+esc(order.payment_reference_id):""}</div>
+      <div class="note">هزینه ارسال به‌صورت پس‌کرایه است و هنگام تحویل مرسوله توسط شرکت حمل‌ونقل دریافت می‌شود. پس از ارسال، کد رهگیری برای شما ارسال خواهد شد.</div>
+      <div class="note">از اعتماد شما به کیف مارکت سپاسگزاریم.</div>`;
+    invoice.style.display="block";
+    message.style.display="none";
+    document.getElementById("pageTitle").textContent="پرداخت با موفقیت تأیید شد";
+    document.getElementById("pageDescription").textContent="فاکتور خرید شما آماده است.";
+    document.getElementById("printButton").addEventListener("click",()=>window.print());
+  }
+  async function init(){
+    if(!verified){fail("اطلاعات بازگشت از درگاه معتبر نیست. در صورت کسر وجه، با پشتیبانی تماس بگیرید.");return;}
+    let pending=null,token="";
+    try{
+      pending=JSON.parse(localStorage.getItem("km_pending_order_v1")||"null");
+      token=(pending&&pending.receipt_token)||localStorage.getItem("km_receipt_token_"+orderId)||"";
+    }catch(e){}
+    if(!/^[A-Za-z0-9_-]{40,64}$/.test(token)){
+      fail("شناسه امن دریافت فاکتور در این مرورگر پیدا نشد. پرداخت مجدد انجام ندهید و برای دریافت فاکتور با پشتیبانی تماس بگیرید.");
+      return;
+    }
+    try{
+      const response=await fetch(API+"/payment/receipt",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({order_id:orderId,receipt_token:token})});
+      const result=await response.json();
+      if(!response.ok||!result.success||!result.order)throw new Error(result.error||"فاکتور دریافت نشد.");
+      try{
+        localStorage.setItem("km_receipt_token_"+orderId,token);
+        localStorage.removeItem("km_cart");
+        localStorage.removeItem("km_pending_order_v1");
+      }catch(e){console.warn("Could not update local receipt state",e);}
+      render(result);
+    }catch(error){fail(error.message||"ارتباط با سرور فاکتور برقرار نشد.");}
+  }
+  init();
+})();
+</script>
 </body>
 </html>

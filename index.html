@@ -680,6 +680,84 @@
       color: var(--muted);  
     }  
   
+    .category-showcases {
+      margin: 38px 0 54px;
+    }
+
+    .category-showcase {
+      margin: 0 0 34px;
+      min-width: 0;
+    }
+
+    .category-showcase-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .category-showcase-head h3 {
+      margin: 0;
+      font-size: 19px;
+      color: var(--ink);
+    }
+
+    .category-showcase-head p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .category-showcase-head button {
+      flex: 0 0 auto;
+      border: 1px solid #d5bd96;
+      border-radius: 11px;
+      padding: 8px 12px;
+      background: #f3e8d8;
+      color: var(--brown);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .category-showcase-head button:hover {
+      background: #ead9c1;
+      border-color: var(--gold);
+    }
+
+    .category-showcase .products {
+      margin: 0;
+    }
+
+    .category-showcase-empty {
+      padding: 22px 16px;
+      border: 1px dashed #d9c9b5;
+      border-radius: 15px;
+      color: var(--muted);
+      background: #fbf7f0;
+      font-size: 12px;
+      text-align: center;
+    }
+
+    @media (max-width: 480px) {
+      .category-showcases {
+        margin: 28px 0 40px;
+      }
+
+      .category-showcase {
+        margin-bottom: 27px;
+      }
+
+      .category-showcase-head h3 {
+        font-size: 16px;
+      }
+
+      .category-showcase-head button {
+        padding: 7px 9px;
+        font-size: 11px;
+      }
+    }
+
     .about {  
       margin: 55px 0;  
       background: linear-gradient(135deg, #eee2d2, #e6d6c3);  
@@ -1454,7 +1532,9 @@
     <button type="button" id="productsPrev" aria-label="محصولات قبلی">›</button>
   </div>
   <div class="products" id="productsGrid" aria-label="فهرست افقی محصولات"></div>  
-</section>  
+</section>
+
+<section class="category-showcases" id="categoryShowcases" aria-label="محصولات دسته‌بندی‌ها"></section>
 
 <section class="about" id="about">  
   <div>  
@@ -1753,6 +1833,104 @@
       return primary?.image_url || images[0]?.image_url || '';
     }
 
+    function renderShowcaseCard(product) {
+      const category = product.categories?.name ||
+        categories.find(item => String(item.id) === String(product.category_id))?.name ||
+        'کیف زنانه';
+      const cardImage = getProductCardImage(product.id);
+      const image = cardImage
+        ? `<img src="${esc(cardImage)}" alt="${esc(product.name)}" loading="lazy" onerror="this.style.display='none'">`
+        : '<div class="bagshape tone1"></div>';
+
+      return `
+        <article class="product">
+          <div class="productvisual">
+            <span class="tag">${esc(category)}</span>
+            ${image}
+          </div>
+          <div class="productbody">
+            <h3>${esc(product.name)}</h3>
+            <p>${esc(product.description || 'انتخابی از کیف مارکت')}</p>
+            <div class="price-row">
+              <span class="price">${fmt(product.price)}</span>
+              <button class="add" data-id="${Number(product.id)}">افزودن +</button>
+            </div>
+          </div>
+        </article>`;
+    }
+
+    function renderCategoryShowcases() {
+      const container = document.getElementById('categoryShowcases');
+      if (!container) return;
+
+      const roots = categories.filter(category => !category.parent_id);
+      const sections = [];
+
+      roots.forEach(root => {
+        const childCategories = categories.filter(child =>
+          String(child.parent_id) === String(root.id)
+        );
+        const includedIds = [String(root.id), ...childCategories.map(child => String(child.id))];
+        const rootProducts = products.filter(product =>
+          includedIds.includes(String(product.category_id))
+        ).slice(0, 15);
+
+        sections.push({
+          title: root.name,
+          parentId: String(root.id),
+          subcategoryId: '',
+          products: rootProducts
+        });
+
+        childCategories.forEach(child => {
+          const childProducts = products.filter(product =>
+            String(product.category_id) === String(child.id)
+          ).slice(0, 15);
+
+          sections.push({
+            title: child.name,
+            parentId: String(root.id),
+            subcategoryId: String(child.id),
+            products: childProducts
+          });
+        });
+      });
+
+      container.innerHTML = sections.map((section, index) => `
+        <section class="category-showcase">
+          <div class="category-showcase-head">
+            <div>
+              <h3>${esc(section.title)}</h3>
+              <p>منتخب محصولات این دسته</p>
+            </div>
+            <button type="button" data-show-all="${index}"
+              data-parent-id="${esc(section.parentId)}"
+              data-subcategory-id="${esc(section.subcategoryId)}">مشاهده همه</button>
+          </div>
+          ${section.products.length
+            ? `<div class="products" aria-label="${esc(section.title)}">
+                ${section.products.map(renderShowcaseCard).join('')}
+              </div>`
+            : '<div class="category-showcase-empty">هنوز محصولی در این دسته ثبت نشده است.</div>'}
+        </section>`
+      ).join('');
+
+      container.querySelectorAll('.add').forEach(button => {
+        button.addEventListener('click', () => openProductDetails(Number(button.dataset.id)));
+      });
+
+      container.querySelectorAll('[data-show-all]').forEach(button => {
+        button.addEventListener('click', () => {
+          active = button.dataset.parentId;
+          selectedSubcategory = button.dataset.subcategoryId || null;
+          document.getElementById('search').value = '';
+          renderCategories();
+          renderProducts();
+          document.getElementById('products').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      });
+    }
+
     function renderProducts() {  
       const query = document  
         .getElementById('search')  
@@ -2032,6 +2210,7 @@
         // محصولات را بلافاصله نمایش بده؛ خرابی دسته‌بندی نباید آن‌ها را پنهان کند.
         renderCategories();
         renderProducts();
+        renderCategoryShowcases();
         renderCart();
 
         loadMessage.textContent = products.length
@@ -2074,6 +2253,7 @@
 
         // فقط کارت‌ها را با اطلاعات تکمیلی تازه کن؛ فهرست محصولات حفظ می‌شود.
         renderProducts();
+        renderCategoryShowcases();
 
       } catch (error) {
         console.error(error);

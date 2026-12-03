@@ -321,6 +321,35 @@
       margin-bottom: 42px;  
     }  
   
+    .category-group { min-width: 0; }
+
+    .subcategory-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 9px;
+      padding: 0 3px;
+    }
+
+    .subcategory-chip {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 6px 11px;
+      background: #f7f1e7;
+      color: #765d49;
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+      transition: .2s;
+    }
+
+    .subcategory-chip:hover,
+    .subcategory-chip.active {
+      background: #e8d8c3;
+      border-color: #c9ad83;
+      color: #4b3528;
+    }
+
     .cat {  
       border: 1px solid var(--line);  
       background: var(--paper);  
@@ -452,8 +481,8 @@
       transition: box-shadow .2s, border-color .2s;
       box-shadow: 0 4px 18px #4b352008;
       display: flex;
-      flex: 0 0 245px;
-      width: 245px;
+      flex: 0 0 215px;
+      width: 215px;
       min-width: 0;
       flex-direction: column;
       scroll-snap-align: start;
@@ -1034,8 +1063,8 @@
       }
 
       .product {
-        flex-basis: 220px;
-        width: 220px;
+        flex-basis: 195px;
+        width: 195px;
       }  
   
       .navlinks {  
@@ -1134,9 +1163,9 @@
       }
 
       .product {
-        flex-basis: 68vw;
-        width: 68vw;
-        max-width: 225px;
+        flex-basis: 58vw;
+        width: 58vw;
+        max-width: 195px;
       }
 
       .product-carousel-controls {
@@ -1505,6 +1534,7 @@
     let galleryTouchStartX = null;
     let cart = safeGet('km_cart', '{}');
     let active = 'همه';
+    let selectedSubcategory = null;
     let selectedProduct = null;
     let selectedVariant = null;  
   
@@ -1575,36 +1605,51 @@
       return Math.max(0, Math.min(quantity, 99));  
     }  
   
-    function renderCategories() {  
-      const icons = ['👜', '🤎', '✨', '🎒', '👝', '🧡'];  
-  
-      const all = [  
-        { id: 'همه', name: 'همه کیف‌ها' },  
-        ...categories  
-      ];  
-  
-      categoryList.innerHTML = all.map((category, index) => `  
-        <button  
-          class="cat ${active === String(category.id) ? 'active' : ''}"  
-          data-category="${esc(category.id)}"  
-        >  
-          <span class="emoji">${icons[index % icons.length]}</span>  
-          <span>  
-            <b>${esc(category.name)}</b>  
-            <small>${index === 0 ? 'مشاهده مجموعه' : 'مشاهده محصولات'}</small>  
-          </span>  
-        </button>  
-      `).join('');  
-  
-      categoryList.querySelectorAll('.cat').forEach(button => {  
-        button.addEventListener('click', () => {  
-          active = button.dataset.category;  
-          renderCategories();  
-          renderProducts();  
-        });  
-      });  
-    }  
-  
+    function renderCategories() {
+      const icons = ['👜', '🤎', '✨', '🎒', '👝', '🧡'];
+      const roots = categories.filter(category => !category.parent_id);
+      const allButton = `
+        <button class="cat ${active === 'همه' ? 'active' : ''}" data-category="همه">
+          <span class="emoji">👜</span><span><b>همه کیف‌ها</b><small>مشاهده مجموعه</small></span>
+        </button>`;
+      const groups = roots.map((category, index) => {
+        const children = categories.filter(child => String(child.parent_id) === String(category.id));
+        return `
+          <div class="category-group">
+            <button class="cat ${active === String(category.id) && !selectedSubcategory ? 'active' : ''}" data-category="${esc(category.id)}">
+              <span class="emoji">${icons[index % icons.length]}</span>
+              <span><b>${esc(category.name)}</b><small>مشاهده همه زیر‌دسته‌ها</small></span>
+            </button>
+            ${children.length ? `
+              <div class="subcategory-list">
+                ${children.map(child => `
+                  <button type="button" class="subcategory-chip ${selectedSubcategory === String(child.id) ? 'active' : ''}" data-subcategory="${esc(child.id)}">${esc(child.name)}</button>
+                `).join('')}
+              </div>` : ''}
+          </div>`;
+      });
+      categoryList.innerHTML = allButton + groups.join('');
+
+      categoryList.querySelectorAll('[data-category]').forEach(button => {
+        button.addEventListener('click', () => {
+          active = button.dataset.category;
+          selectedSubcategory = null;
+          renderCategories();
+          renderProducts();
+        });
+      });
+      categoryList.querySelectorAll('[data-subcategory]').forEach(button => {
+        button.addEventListener('click', () => {
+          const childId = button.dataset.subcategory;
+          const child = categories.find(item => String(item.id) === String(childId));
+          active = child?.parent_id ? String(child.parent_id) : 'همه';
+          selectedSubcategory = childId;
+          renderCategories();
+          renderProducts();
+        });
+      });
+    }
+
     function getProductImages(productId, variantId = null) {
       const all = productImages
         .filter(img => Number(img.product_id) === Number(productId))
@@ -1630,10 +1675,18 @@
         .trim()  
         .toLocaleLowerCase('fa');  
   
-      let list = products.filter(product =>  
-        (active === 'همه' || String(product.category_id) === active) &&  
-        String(product.name || '').toLocaleLowerCase('fa').includes(query)  
-      );  
+      const activeCategory = categories.find(category => String(category.id) === active);
+      const childIds = activeCategory
+        ? categories.filter(category => String(category.parent_id) === active).map(category => String(category.id))
+        : [];
+      let list = products.filter(product => {
+        const productCategory = String(product.category_id);
+        const categoryMatches = active === 'همه'
+          || (selectedSubcategory
+            ? productCategory === String(selectedSubcategory)
+            : productCategory === active || childIds.includes(productCategory));
+        return categoryMatches && String(product.name || '').toLocaleLowerCase('fa').includes(query);
+      });  
   
       const sort = document.getElementById('sort').value;  
   
@@ -1873,7 +1926,7 @@
 
         // دریافت اطلاعات اصلی فروشگاه مستقل از تصاویر و رنگ‌ها
         const [categoryState, productState] = await Promise.allSettled([
-          db.from('categories').select('id,name').eq('is_active', true).order('name'),
+          db.from('categories').select('id,name,parent_id').eq('is_active', true).order('name'),
           db.from('products').select(`
             id, name, description, price, is_active, category_id, categories(name)
           `).eq('is_active', true).order('created_at', { ascending: false })

@@ -1639,7 +1639,7 @@
     let categoryDrag = null;
     let categoryDragged = false;
     categoryList.addEventListener('pointerdown', event => {
-      if (event.pointerType !== 'mouse' || event.button !== 0 || event.target.closest('button')) return;
+      if (event.pointerType !== 'mouse' || event.button !== 0) return;
       categoryDrag = { x: event.clientX, scroll: categoryList.scrollLeft };
       categoryDragged = false;
     });
@@ -1647,7 +1647,7 @@
       if (!categoryDrag) return;
       const delta = event.clientX - categoryDrag.x;
       if (Math.abs(delta) > 5) categoryDragged = true;
-      if (categoryDragged) categoryList.scrollLeft = categoryDrag.scroll - delta;
+      if (categoryDragged) categoryList.scrollLeft = categoryDrag.scroll + delta;
     });
     const stopCategoryDrag = () => {
       if (categoryDragged) {

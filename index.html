@@ -314,14 +314,37 @@
       margin: 6px 0 0;  
     }  
   
-    .categories {  
-      display: grid;  
-      grid-template-columns: repeat(3, 1fr);  
-      gap: 13px;  
-      margin-bottom: 42px;  
-    }  
-  
-    .category-group { min-width: 0; }
+    .categories {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 13px;
+      margin-bottom: 42px;
+      padding: 4px 2px 14px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      direction: rtl;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      overscroll-behavior-x: contain;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: #c9ad83 #eee5d8;
+      cursor: grab;
+      touch-action: pan-x pan-y;
+    }
+
+    .categories:active { cursor: grabbing; }
+    .categories::-webkit-scrollbar { height: 7px; }
+    .categories::-webkit-scrollbar-track { background: #eee5d8; border-radius: 10px; }
+    .categories::-webkit-scrollbar-thumb { background: #c9ad83; border-radius: 10px; }
+
+    .category-group {
+      flex: 0 0 250px;
+      min-width: 0;
+      scroll-snap-align: start;
+    }
+
+    .category-group > .cat { width: 100%; }
 
     .subcategory-list {
       display: flex;
@@ -329,6 +352,11 @@
       gap: 7px;
       margin-top: 9px;
       padding: 0 3px;
+    }
+
+    @media (max-width: 600px) {
+      .category-group { flex-basis: min(78vw, 250px); }
+      .categories { gap: 10px; }
     }
 
     .subcategory-chip {
@@ -1605,7 +1633,38 @@
         event.stopPropagation();
       }
     }, true);  
-    const categoryList = document.getElementById('categoryList');  
+    const categoryList = document.getElementById('categoryList');
+
+    // کشیدن نوار دسته‌بندی‌ها با ماوس؛ لمس طبیعی در موبایل حفظ می‌شود.
+    let categoryDrag = null;
+    let categoryDragged = false;
+    categoryList.addEventListener('pointerdown', event => {
+      if (event.pointerType !== 'mouse' || event.button !== 0 || event.target.closest('button')) return;
+      categoryDrag = { x: event.clientX, scroll: categoryList.scrollLeft };
+      categoryDragged = false;
+    });
+    categoryList.addEventListener('pointermove', event => {
+      if (!categoryDrag) return;
+      const delta = event.clientX - categoryDrag.x;
+      if (Math.abs(delta) > 5) categoryDragged = true;
+      if (categoryDragged) categoryList.scrollLeft = categoryDrag.scroll - delta;
+    });
+    const stopCategoryDrag = () => {
+      if (categoryDragged) {
+        categoryList.dataset.dragged = 'true';
+        setTimeout(() => { delete categoryList.dataset.dragged; }, 0);
+      }
+      categoryDrag = null;
+    };
+    categoryList.addEventListener('pointerup', stopCategoryDrag);
+    categoryList.addEventListener('pointercancel', stopCategoryDrag);
+    categoryList.addEventListener('click', event => {
+      if (categoryList.dataset.dragged === 'true') {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    }, true);
+
     const loadMessage = document.getElementById('loadMessage');  
     const toastEl = document.getElementById('toast');  
   

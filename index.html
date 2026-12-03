@@ -1714,6 +1714,38 @@
       }
     }, true);  
     const categoryList = document.getElementById('categoryList');
+    const categoryShowcases = document.getElementById('categoryShowcases');
+
+    // کشیدن ریل دسته‌بندی‌ها با ماوس در دسکتاپ؛ لمس طبیعی موبایل حفظ می‌شود.
+    let showcaseDrag = null;
+    let showcaseDragged = false;
+    categoryShowcases.addEventListener('pointerdown', event => {
+      const rail = event.target.closest('.products');
+      if (!rail || event.pointerType !== 'mouse' || event.button !== 0 || event.target.closest('button')) return;
+      showcaseDrag = { rail, x: event.clientX, scroll: rail.scrollLeft };
+      showcaseDragged = false;
+    });
+    categoryShowcases.addEventListener('pointermove', event => {
+      if (!showcaseDrag) return;
+      const delta = event.clientX - showcaseDrag.x;
+      if (Math.abs(delta) > 5) showcaseDragged = true;
+      if (showcaseDragged) showcaseDrag.rail.scrollLeft = showcaseDrag.scroll - delta;
+    });
+    const stopShowcaseDrag = () => {
+      if (showcaseDragged) {
+        categoryShowcases.dataset.dragged = 'true';
+        setTimeout(() => { delete categoryShowcases.dataset.dragged; }, 0);
+      }
+      showcaseDrag = null;
+    };
+    categoryShowcases.addEventListener('pointerup', stopShowcaseDrag);
+    categoryShowcases.addEventListener('pointercancel', stopShowcaseDrag);
+    categoryShowcases.addEventListener('click', event => {
+      if (categoryShowcases.dataset.dragged === 'true') {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    }, true);
 
     // کشیدن نوار دسته‌بندی‌ها با ماوس؛ لمس طبیعی در موبایل حفظ می‌شود.
     let categoryDrag = null;

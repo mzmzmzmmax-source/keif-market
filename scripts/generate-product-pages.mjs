@@ -4,7 +4,6 @@ import path from 'node:path';
 const SUPABASE_URL = 'https://vtderzmdfobjrgbzrwmm.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_fv1LNGMoRSXVo0NbvljCMQ_Ih9h80QI';
 const SITE = 'https://kif-market.ir';
-const EXCLUDED_IDS = new Set(['9']); // محصول آزمایشی؛ تا زمان اصلاح قیمت از صفحات عمومی و ترب کنار گذاشته می‌شود.
 
 function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, function (ch) {
@@ -25,16 +24,17 @@ function productHtml(p, images, variants) {
   const descriptionHtml = esc(description);
   const price = Number(p.price) || 0;
   const priceRial = Math.round(price * 10);
-  const colors = variants.filter(v => v.colors && v.colors.is_active).map(v => ({ name: v.colors.name, stock: Number(v.stock) || 0 }));
-  const available = colors.some(v => v.stock > 0);
+  const colors = variants.filter(v => v.is_active && v.colors && v.colors.is_active).map(v => ({ name: v.colors.name, stock: Number(v.stock) || 0 }));
+  const stockQuantity = colors.reduce((sum, v) => sum + v.stock, 0);
+  const available = stockQuantity > 0;
   const stockLabel = available ? 'موجود' : 'ناموجود';
   const availability = available ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock';
   const mainImage = (images.find(x => x.is_primary) || images[0] || {}).image_url || p.image_url || '';
   const gallery = images.length ? images : (mainImage ? [{ image_url: mainImage }] : []);
   const imageTags = gallery.map((im, i) => '<img src="' + esc(im.image_url) + '" alt="' + name + ' - تصویر ' + (i + 1) + '" loading="' + (i ? 'lazy' : 'eager') + '">').join('');
-  const colorText = colors.length ? colors.map(v => esc(v.name) + (v.stock > 0 ? ' (موجود)' : ' (ناموجود)')).join('، ') : 'برای اطلاع از رنگ‌های موجود با فروشگاه تماس بگیرید.';
+  const colorText = colors.length ? colors.map(v => esc(v.name) + (v.stock > 0 ? ' (' + v.stock.toLocaleString('fa-IR') + ' عدد موجود)' : ' (ناموجود)')).join('، ') : 'در حال حاضر رنگ فعالی برای سفارش آنلاین ثبت نشده است.';
   const url = SITE + '/product/' + p.id + '/';
-  const jsonLd = { '@context': 'https://schema.org', '@type': 'Product', name: plain(p.name), description, image: gallery.map(x => x.image_url).filter(Boolean), sku: String(p.id), brand: { '@type': 'Brand', name: 'KIF MARKET' }, offers: { '@type': 'Offer', url, priceCurrency: 'IRR', price: String(priceRial), availability, itemCondition: 'https://schema.org/NewCondition' } };
+  const jsonLd = { '@context': 'https://schema.org', '@type': 'Product', name: plain(p.name), description, image: gallery.map(x => x.image_url).filter(Boolean), sku: String(p.id), brand: { '@type': 'Brand', name: 'KIF MARKET' }, offers: { '@type': 'Offer', url, priceCurrency: 'IRR', price: String(priceRial), availability, inventoryLevel: { '@type': 'QuantitativeValue', value: stockQuantity }, itemCondition: 'https://schema.org/NewCondition' } };
   const jsonText = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
   return '<!doctype html>\n<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f5efe5">' +
     '<title>' + name + ' | خرید از کیف مارکت</title><meta name="description" content="' + descriptionHtml.slice(0, 300) + '"><link rel="canonical" href="' + url + '">' +
@@ -43,12 +43,12 @@ function productHtml(p, images, variants) {
     '<style>*{box-sizing:border-box}body{margin:0;background:#f7f2e9;color:#30251e;font-family:Tahoma,Arial,sans-serif;line-height:2}.wrap{max-width:980px;margin:36px auto;padding:24px}.card{background:#fffdf9;border:1px solid #e9dfd2;border-radius:22px;padding:24px}.brand{color:#79543c;font-weight:bold;letter-spacing:1px}.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:20px 0}.gallery img{width:100%;height:260px;object-fit:contain;background:#f1e6d6;border-radius:14px}.price{font-size:23px;font-weight:bold;color:#79543c}.muted{color:#8c7d70}.button{display:inline-block;background:linear-gradient(135deg,#947052,#563a2b);color:#fffaf1;text-decoration:none;padding:11px 22px;border-radius:12px;margin-top:18px}@media(max-width:600px){.wrap{margin:10px auto;padding:10px}.card{padding:16px}.gallery img{height:220px}}</style></head><body><main class="wrap"><article class="card">' +
     '<a class="brand" href="' + SITE + '/">KIF MARKET</a><h1>' + name + '</h1><p>' + descriptionHtml + '</p>' +
     (gallery.length ? '<div class="gallery">' + imageTags + '</div>' : '') +
-    '<p class="price">' + price.toLocaleString('fa-IR') + ' تومان</p><p><strong>وضعیت:</strong> ' + stockLabel + '</p><p><strong>رنگ‌ها:</strong> ' + colorText + '</p>' +
+    '<p class="price">' + price.toLocaleString('fa-IR') + ' تومان</p><p><strong>وضعیت:</strong> ' + stockLabel + (available ? ' · موجودی کل: ' + stockQuantity.toLocaleString('fa-IR') + ' عدد' : '') + '</p><p><strong>موجودی رنگ‌ها:</strong> ' + colorText + '</p>' +
     '<p class="muted">هزینه ارسال به‌صورت پس‌کرایه دریافت می‌شود.</p><a class="button" href="' + SITE + '/?product=' + p.id + '">مشاهده و سفارش در فروشگاه</a></article></main></body></html>\n';
 }
 
 const products = await api('products', { select: 'id,name,description,price,stock,image_url,category_id,is_active,created_at', is_active: 'eq.true', order: 'id.asc', limit: '500' });
-const activeProducts = products.filter(p => p.is_active && !EXCLUDED_IDS.has(String(p.id)));
+const activeProducts = products.filter(p => p.is_active && Number(p.price) > 0);
 if (!activeProducts.length) throw new Error('هیچ محصول فعالی برای ساخت صفحات پیدا نشد؛ برای جلوگیری از پاک شدن sitemap عملیات متوقف شد.');
 const ids = activeProducts.map(p => p.id).join(',');
 const [images, variants] = await Promise.all([
@@ -71,4 +71,4 @@ const staticPaths = ['/', '/about.html', '/contact.html', '/terms.html', '/priva
 const urls = staticPaths.map(p => '<url><loc>' + SITE + p + '</loc></url>').concat(activeProducts.map(p => '<url><loc>' + SITE + '/product/' + p.id + '/</loc></url>'));
 const sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls.join('\n') + '\n</urlset>\n';
 await fs.writeFile('sitemap.xml', sitemap, 'utf8');
-console.log('Generated ' + activeProducts.length + ' product pages. Excluded IDs: ' + Array.from(EXCLUDED_IDS).join(', '));
+console.log('Generated ' + activeProducts.length + ' active product pages with current price and variant stock.');

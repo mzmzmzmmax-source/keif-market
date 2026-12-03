@@ -1532,7 +1532,7 @@
       if (!productDrag) return;
       const delta = event.clientX - productDrag.x;
       if (Math.abs(delta) > 5) productDragged = true;
-      if (productDragged) grid.scrollLeft = productDrag.scroll - delta;
+      if (productDragged) grid.scrollLeft = productDrag.scroll + delta;
     });
     const stopProductDrag = () => {
       if (productDragged) {

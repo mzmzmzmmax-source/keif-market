@@ -639,6 +639,69 @@
       max-width: 100%;
       height: auto;
       object-fit: contain;
+    }
+
+    .trust-badges {
+      display: flex;
+      flex: 0 0 auto;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    #zibal {
+      position: static !important;
+      inset: auto !important;
+      right: auto !important;
+      bottom: auto !important;
+      left: auto !important;
+      top: auto !important;
+      transform: none !important;
+      z-index: auto !important;
+      display: flex !important;
+      flex: 0 0 110px;
+      width: 110px !important;
+      height: auto !important;
+      align-items: center;
+      justify-content: center;
+      margin: 0 !important;
+    }
+
+    #zibal img {
+      position: static !important;
+      display: block !important;
+      width: auto !important;
+      max-width: 110px !important;
+      height: 110px !important;
+      object-fit: contain;
+    }
+
+    @media (max-width: 760px) {
+      .trust-badges {
+        align-self: center;
+        flex-direction: row;
+        gap: 10px;
+      }
+
+      .enamad-badge {
+        flex: 0 0 100px;
+        width: 100px;
+      }
+
+      .enamad-badge img {
+        width: 100px;
+      }
+
+      #zibal {
+        flex-basis: 100px;
+        width: 100px !important;
+      }
+
+      #zibal img {
+        max-width: 100px !important;
+        height: 100px !important;
+      }
     }  
   
     /* پنجره جزئیات محصول */
@@ -1271,9 +1334,14 @@
       <a href="shipping.html">ارسال و پرداخت</a>
       <a href="returns.html">بازگشت کالا</a>
     </nav>
-    <a class="enamad-badge" referrerpolicy="origin" target="_blank" href="https://trustseal.enamad.ir/?id=8716867&amp;Code=XgGen9DeM8UMo5rLPcFVqVlfhv7zXfU6" aria-label="مشاهده نماد اعتماد الکترونیکی کیف مارکت">
+    <div class="trust-badges" aria-label="نشان‌های اعتماد فروشگاه">
+      <a class="enamad-badge" referrerpolicy="origin" target="_blank" href="https://trustseal.enamad.ir/?id=8716867&amp;Code=XgGen9DeM8UMo5rLPcFVqVlfhv7zXfU6" aria-label="مشاهده نماد اعتماد الکترونیکی کیف مارکت">
       <img referrerpolicy="origin" src="https://trustseal.enamad.ir/logo.aspx?id=8716867&amp;Code=XgGen9DeM8UMo5rLPcFVqVlfhv7zXfU6" alt="نماد اعتماد الکترونیکی" width="110" style="display:block;width:110px;max-width:100%;height:auto;object-fit:contain;border:0;cursor:pointer" code="XgGen9DeM8UMo5rLPcFVqVlfhv7zXfU6">
     </a>
+      <div id="zibal" aria-label="نشان اعتماد زیبال">
+        <script src="https://zibal.ir/trust/scripts/zibal-trust-v4.js" type="text/javascript"></script>
+      </div>
+    </div>
     <span>طراحی‌شده با سلیقه کلاسیک</span>  
   </footer>
 
@@ -1860,13 +1928,5 @@
   
   })();  
   </script>  
-  <!-- نشان اعتماد زیبال -->
-  <div id="zibal">
-    <script src="https://zibal.ir/trust/scripts/zibal-trust-v4.js" type="text/javascript"></script>
-  </div>
-  <style>
-    #zibal img { height: 120px !important; }
-  </style>
-
 </body>  
 </html>

@@ -7,8 +7,8 @@ const SITE = 'https://kif-market.ir';
 const EXCLUDED_IDS = new Set(['9']); // محصول آزمایشی؛ تا زمان اصلاح قیمت از صفحات عمومی و ترب کنار گذاشته می‌شود.
 
 function esc(value) {
-  return String(value ?? '').replace(/[&<>\"']/g, function (ch) {
-    return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', "'": '&#39;' })[ch];
+  return String(value ?? '').replace(/[&<>"']/g, function (ch) {
+    return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
   });
 }
 function plain(value) { return String(value ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(); }

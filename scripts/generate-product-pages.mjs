@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 const SUPABASE_URL = 'https://vtderzmdfobjrgbzrwmm.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_fv1LNGMoRSXVo0NbvljCM_QI';
+const SUPABASE_KEY = 'sb_publishable_fv1LNGMoRSXVo0NbvljCMQ_Ih9h80QI';
 const SITE = 'https://kif-market.ir';
 const EXCLUDED_IDS = new Set(['9']); // محصول آزمایشی؛ تا زمان اصلاح قیمت از صفحات عمومی و ترب کنار گذاشته می‌شود.
 

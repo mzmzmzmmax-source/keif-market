@@ -2124,7 +2124,7 @@
       renderDetailGallery(selectedGalleryImages);
     }
 
-    function openProductDetails(id) {
+    function openProductDetails(id, updateUrl = true) {
       const product = getProduct(id);
       if (!product) return toast('محصول پیدا نشد');
       selectedProduct = product;
@@ -2136,6 +2136,33 @@
       renderDetailColors();
       document.getElementById('detailOverlay').classList.add('show');
       document.body.style.overflow = 'hidden';
+      if (updateUrl) {
+        const url = new URL(window.location.href);
+        url.searchParams.set('product', String(product.id));
+        history.pushState({ productId: Number(product.id) }, '', url);
+      }
+      document.title = product.name + ' | کیف مارکت';
+      let canonical = document.querySelector('link[rel="canonical"]');
+      if (canonical) canonical.href = window.location.origin + window.location.pathname + '?product=' + encodeURIComponent(product.id);
+    }
+
+    function closeProductDetails(updateUrl = true) {
+      document.getElementById('detailOverlay').classList.remove('show');
+      document.body.style.overflow = '';
+      selectedProduct = null;
+      if (updateUrl) {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('product');
+        history.replaceState({}, '', url);
+      }
+      document.title = 'کیف مارکت | فروشگاه اینترنتی کیف زنانه';
+      const canonical = document.querySelector('link[rel="canonical"]');
+      if (canonical) canonical.href = window.location.origin + window.location.pathname;
+    }
+
+    function openLinkedProduct() {
+      const id = new URLSearchParams(window.location.search).get('product');
+      if (id && /^[1-9][0-9]*$/.test(id)) openProductDetails(Number(id), false);
     }
 
     function renderDetailColors() {
@@ -2322,6 +2349,7 @@
         // فقط کارت‌ها را با اطلاعات تکمیلی تازه کن؛ فهرست محصولات حفظ می‌شود.
         renderProducts();
         renderCategoryShowcases();
+        openLinkedProduct();
 
       } catch (error) {
         console.error(error);
@@ -2387,9 +2415,14 @@
 
       document.getElementById('detailOverlay').addEventListener('click', event => {
         if (event.target.id === 'detailOverlay') {
-          event.currentTarget.classList.remove('show');
-          document.body.style.overflow = '';
+          closeProductDetails();
         }
+      });
+
+      window.addEventListener('popstate', () => {
+        const id = new URLSearchParams(window.location.search).get('product');
+        if (id && /^[1-9][0-9]*$/.test(id)) openProductDetails(Number(id), false);
+        else closeProductDetails(false);
       });
 
       document.getElementById('cartOverlay').addEventListener('click', event => {  

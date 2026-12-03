@@ -396,21 +396,67 @@
       color: #6d5a4c;  
     }  
   
-    .products {  
-      display: grid;  
-      grid-template-columns: repeat(4, 1fr);  
-      gap: 17px;  
+    .products {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 17px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 5px 2px 18px;
+      direction: rtl;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      overscroll-behavior-x: contain;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: #c9ad83 #eee5d8;
+      cursor: grab;
+      touch-action: pan-x pan-y;
+    }
+
+    .products:active { cursor: grabbing; }
+
+    .products::-webkit-scrollbar { height: 7px; }
+    .products::-webkit-scrollbar-track { background: #eee5d8; border-radius: 10px; }
+    .products::-webkit-scrollbar-thumb { background: #c9ad83; border-radius: 10px; }
+
+    .product-carousel-controls {
+      display: flex;
+      justify-content: flex-start;
+      gap: 8px;
+      margin: 0 0 10px;
+    }
+
+    .product-carousel-controls button {
+      width: 38px;
+      height: 38px;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      background: var(--paper);
+      color: var(--brown);
+      font-size: 20px;
+      cursor: pointer;
+      transition: .2s;
+    }
+
+    .product-carousel-controls button:hover {
+      background: #efe3d2;
+      border-color: #c9ad83;
     }  
   
-    .product {  
-      background: var(--paper);  
-      border: 1px solid var(--line);  
-      border-radius: 19px;  
-      overflow: hidden;  
-      transition: .2s;  
-      box-shadow: 0 4px 18px #4b352008;  
-      display: flex;  
-      flex-direction: column;  
+    .product {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 19px;
+      overflow: hidden;
+      transition: box-shadow .2s, border-color .2s;
+      box-shadow: 0 4px 18px #4b352008;
+      display: flex;
+      flex: 0 0 245px;
+      width: 245px;
+      min-width: 0;
+      flex-direction: column;
+      scroll-snap-align: start;
     }  
   
     .product:hover {  
@@ -420,8 +466,9 @@
     }  
   
     .productvisual {  
-      height: 205px;  
-      flex: 0 0 205px;  
+      aspect-ratio: 4 / 5;
+      height: auto;
+      flex: 0 0 auto;  
       display: block;  
       position: relative;  
       overflow: hidden;  
@@ -982,8 +1029,13 @@
         min-height: 270px;  
       }  
   
-      .products {  
-        grid-template-columns: repeat(2, 1fr);  
+      .products {
+        gap: 13px;
+      }
+
+      .product {
+        flex-basis: 220px;
+        width: 220px;
       }  
   
       .navlinks {  
@@ -1077,13 +1129,24 @@
         font-size: 9px;  
       }  
   
-      .products {  
-        gap: 10px;  
+      .products {
+        gap: 11px;
+      }
+
+      .product {
+        flex-basis: 68vw;
+        width: 68vw;
+        max-width: 225px;
+      }
+
+      .product-carousel-controls {
+        display: none;
       }  
   
-      .productvisual {  
-        height: 155px;  
-        flex: 0 0 155px;  
+      .productvisual {
+        aspect-ratio: 4 / 5;
+        height: auto;
+        flex: 0 0 auto;
       }  
   
       .productbody {  
@@ -1303,7 +1366,11 @@
     در حال دریافت محصولات فروشگاه...  
   </p>  
 
-  <div class="products" id="productsGrid"></div>  
+  <div class="product-carousel-controls" aria-label="کنترل حرکت محصولات">
+    <button type="button" id="productsNext" aria-label="محصولات بعدی">‹</button>
+    <button type="button" id="productsPrev" aria-label="محصولات قبلی">›</button>
+  </div>
+  <div class="products" id="productsGrid" aria-label="فهرست افقی محصولات"></div>  
 </section>  
 
 <section class="about" id="about">  
@@ -1441,7 +1508,47 @@
     let selectedProduct = null;
     let selectedVariant = null;  
   
-    const grid = document.getElementById('productsGrid');  
+    const grid = document.getElementById('productsGrid');
+
+    const productsNext = document.getElementById('productsNext');
+    const productsPrev = document.getElementById('productsPrev');
+    const scrollProducts = direction => {
+      const card = grid.querySelector('.product');
+      const distance = card ? card.getBoundingClientRect().width + 17 : 260;
+      grid.scrollBy({ left: direction * distance, behavior: 'smooth' });
+    };
+    productsNext?.addEventListener('click', () => scrollProducts(-1));
+    productsPrev?.addEventListener('click', () => scrollProducts(1));
+
+    // کشیدن اسلایدر با ماوس در دسکتاپ؛ لمس طبیعی در موبایل حفظ می‌شود.
+    let productDrag = null;
+    let productDragged = false;
+    grid.addEventListener('pointerdown', event => {
+      if (event.pointerType !== 'mouse' || event.button !== 0 || event.target.closest('button')) return;
+      productDrag = { x: event.clientX, scroll: grid.scrollLeft };
+      productDragged = false;
+    });
+    grid.addEventListener('pointermove', event => {
+      if (!productDrag) return;
+      const delta = event.clientX - productDrag.x;
+      if (Math.abs(delta) > 5) productDragged = true;
+      if (productDragged) grid.scrollLeft = productDrag.scroll - delta;
+    });
+    const stopProductDrag = () => {
+      if (productDragged) {
+        grid.dataset.dragged = 'true';
+        setTimeout(() => { delete grid.dataset.dragged; }, 0);
+      }
+      productDrag = null;
+    };
+    grid.addEventListener('pointerup', stopProductDrag);
+    grid.addEventListener('pointercancel', stopProductDrag);
+    grid.addEventListener('click', event => {
+      if (grid.dataset.dragged === 'true') {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    }, true);  
     const categoryList = document.getElementById('categoryList');  
     const loadMessage = document.getElementById('loadMessage');  
     const toastEl = document.getElementById('toast');  

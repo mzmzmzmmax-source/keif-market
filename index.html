@@ -758,6 +758,8 @@
       }
     }
 
+    .filter-tools{display:flex;align-items:center;gap:10px;margin:12px 0 8px}.filter-toggle,.filter-reset{border:1px solid #d9c6a8;border-radius:11px;padding:9px 13px;background:#f5ecdf;color:var(--brown);font:inherit;font-size:12px;font-weight:700;cursor:pointer}.filter-toggle{display:inline-flex;align-items:center;gap:8px}.filter-count{min-width:20px;padding:2px 6px;border-radius:20px;background:#75543c;color:white;text-align:center;font-size:10px}.filter-chevron{transition:transform .2s}.filter-toggle[aria-expanded="true"] .filter-chevron{transform:rotate(180deg)}.filter-reset{background:transparent;font-weight:500}.product-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;align-items:end;gap:12px;padding:15px;margin:0 0 18px;border:1px solid #e6d9c6;border-radius:14px;background:#fbf7f0}.product-filters[hidden]{display:none}.filter-field{display:grid;gap:6px;min-width:0}.filter-field label,.filter-stock{color:var(--brown);font-size:11px;font-weight:700}.filter-field input,.filter-field select{width:100%;min-width:0;box-sizing:border-box;border:1px solid #dfd0ba;border-radius:9px;padding:9px 10px;background:#fff;color:var(--ink);font:inherit;font-size:12px}.filter-stock{display:flex;align-items:center;gap:7px;white-space:nowrap;padding:10px 0}.filter-stock input{accent-color:#76563d;width:16px;height:16px}.filter-hint{grid-column:1/-1;margin:0;color:var(--muted);font-size:10px}@media(max-width:600px){.product-filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px}.filter-stock,.filter-hint{grid-column:1/-1}.filter-stock{padding:3px 0}.filter-hint{line-height:1.8}.filter-toggle,.filter-reset{padding:8px 11px}}
+
     .about {  
       margin: 55px 0;  
       background: linear-gradient(135deg, #eee2d2, #e6d6c3);  
@@ -1521,6 +1523,14 @@
       <option value="low">ارزان‌ترین</option>  
       <option value="high">گران‌ترین</option>  
     </select>  
+  </div>
+  <div class="filter-tools"><button type="button" class="filter-toggle" id="filterToggle" aria-expanded="false" aria-controls="productFilters">فیلتر محصولات <span id="filterCount" class="filter-count" hidden>۰</span><span class="filter-chevron">⌄</span></button><button type="button" class="filter-reset" id="filterReset">حذف فیلترها</button></div>
+  <div class="product-filters" id="productFilters" hidden>
+    <div class="filter-field"><label for="filterMinPrice">حداقل قیمت (تومان)</label><input id="filterMinPrice" type="number" min="0" inputmode="numeric" placeholder="حداقل قیمت"></div>
+    <div class="filter-field"><label for="filterMaxPrice">حداکثر قیمت (تومان)</label><input id="filterMaxPrice" type="number" min="0" inputmode="numeric" placeholder="حداکثر قیمت"></div>
+    <div class="filter-field"><label for="filterColor">رنگ</label><select id="filterColor"><option value="">همه رنگ‌ها</option></select></div>
+    <label class="filter-stock"><input type="checkbox" id="filterInStock"><span>فقط محصولات موجود</span></label>
+    <p class="filter-hint">برای فیلتر دسته‌بندی از نوار دسته‌ها و زیردسته‌های بالای محصولات استفاده کن.</p>
   </div>  
 
   <p id="loadMessage" class="note" role="status">  
@@ -1963,6 +1973,19 @@
       });
     }
 
+    function getActiveVariants(productId) {
+      return variants.filter(v => Number(v.product_id) === Number(productId) && v.is_active === true && v.colors && v.colors.is_active === true);
+    }
+    function refreshFilterColors() {
+      const select = document.getElementById('filterColor'), previous = select.value, map = new Map();
+      variants.forEach(v => { if (v.colors && v.colors.is_active) map.set(String(v.color_id),v.colors.name); });
+      select.innerHTML = '<option value="">همه رنگ‌ها</option>' + [...map.entries()].sort((a,b)=>a[1].localeCompare(b[1],'fa')).map(([id,name])=>`<option value="${esc(id)}">${esc(name)}</option>`).join('');
+      if ([...select.options].some(o=>o.value===previous)) select.value=previous;
+    }
+    function updateFilterCount() {
+      const n=[document.getElementById('filterMinPrice').value.trim(),document.getElementById('filterMaxPrice').value.trim(),document.getElementById('filterColor').value,document.getElementById('filterInStock').checked].filter(Boolean).length;
+      const badge=document.getElementById('filterCount'); badge.hidden=!n; badge.textContent=n.toLocaleString('fa-IR');
+    }
     function renderProducts() {  
       const query = document  
         .getElementById('search')  
@@ -1983,6 +2006,17 @@
         return categoryMatches && String(product.name || '').toLocaleLowerCase('fa').includes(query);
       });  
   
+      const min=document.getElementById('filterMinPrice').value.trim(), max=document.getElementById('filterMaxPrice').value.trim();
+      const color=document.getElementById('filterColor').value, stockOnly=document.getElementById('filterInStock').checked;
+      list=list.filter(product=>{
+        const price=Number(product.price)||0, pv=getActiveVariants(product.id);
+        if(min!=='' && price<Number(min)) return false;
+        if(max!=='' && price>Number(max)) return false;
+        if(color && !pv.some(v=>String(v.color_id)===color)) return false;
+        if(stockOnly && !pv.some(v=>Number(v.stock)>0)) return false;
+        return true;
+      });
+      updateFilterCount();
       const sort = document.getElementById('sort').value;  
   
       if (sort === 'low') {  
@@ -2269,6 +2303,8 @@
           variants = (variantState.value.data || []).filter(v =>
             v.colors && v.colors.is_active === true
           );
+          refreshFilterColors();
+          renderProducts();
         } else {
           variants = [];
           console.warn('دریافت رنگ‌ها و موجودی انجام نشد:',
@@ -2310,7 +2346,11 @@
   
       document  
         .getElementById('sort')  
-        .addEventListener('change', renderProducts);  
+        .addEventListener('change', renderProducts);
+      const panel=document.getElementById('productFilters'), toggle=document.getElementById('filterToggle');
+      toggle.addEventListener('click',()=>{const open=panel.hidden;panel.hidden=!open;toggle.setAttribute('aria-expanded',String(open));});
+      ['filterMinPrice','filterMaxPrice','filterColor','filterInStock'].forEach(id=>{const el=document.getElementById(id);el.addEventListener('input',renderProducts);el.addEventListener('change',renderProducts);});
+      document.getElementById('filterReset').addEventListener('click',()=>{document.getElementById('filterMinPrice').value='';document.getElementById('filterMaxPrice').value='';document.getElementById('filterColor').value='';document.getElementById('filterInStock').checked=false;renderProducts();});  
   
       document.getElementById('cartOpen').onclick = () => {  
         renderCart();  

@@ -417,12 +417,38 @@
       box-shadow: 0 0 0 3px #c5a46d20;  
     }  
   
-    .sort {  
-      border: 1px solid var(--line);  
-      background: var(--paper);  
-      border-radius: 13px;  
-      padding: 10px 13px;  
-      color: #6d5a4c;  
+    .sort {
+      border: 1px solid var(--line);
+      background: var(--paper);
+      border-radius: 11px;
+      padding: 9px 10px;
+      color: #6d5a4c;
+      font-size: 13px;
+      max-width: 190px;
+      min-width: 0;
+    }
+
+    @media (max-width: 600px) {
+      .toolbar {
+        gap: 8px;
+        align-items: stretch;
+      }
+
+      .toolbar .search {
+        min-width: 0;
+        width: 1%;
+        padding: 10px 11px;
+        font-size: 12px;
+      }
+
+      .toolbar .sort {
+        flex: 0 1 145px;
+        width: 145px;
+        max-width: 145px;
+        padding: 8px 7px;
+        font-size: 11px;
+        border-radius: 10px;
+      }
     }  
   
     .products {

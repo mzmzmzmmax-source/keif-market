@@ -2139,6 +2139,21 @@ window.deleteProductImage = async imageId=>{
   }
 };
 
+async function syncProductStock(productId){
+  const {data,error} = await sb.from("product_variants")
+    .select("stock,colors!inner(is_active)")
+    .eq("product_id",productId)
+    .eq("is_active",true)
+    .eq("colors.is_active",true);
+  if(error)throw error;
+  const total = (data || []).reduce((sum,item)=>sum + Math.max(0,Number(item.stock)||0),0);
+  const {error:updateError} = await sb.from("products")
+    .update({stock:total})
+    .eq("id",productId);
+  if(updateError)throw updateError;
+  return total;
+}
+
 window.saveProductVariant = async variantId=>{
   const row = document.querySelector('.variant-row[data-variant-id="'+variantId+'"]');
   if(!row)return;
@@ -2160,6 +2175,7 @@ window.saveProductVariant = async variantId=>{
       .eq("product_id",document.getElementById("product-id").value);
     if(error)throw error;
 
+    await syncProductStock(document.getElementById("product-id").value);
     const cached = productVariantsCache.find(v=>String(v.id)===String(variantId));
     if(cached){cached.stock=stock;cached.is_active=is_active;}
     showAlert(document.getElementById("product-modal-alert"),"موجودی و وضعیت رنگ ذخیره شد.","success");
@@ -2200,6 +2216,7 @@ document.getElementById("variant-add-btn").addEventListener("click",async()=>{
       is_active:true
     });
     if(error)throw error;
+    await syncProductStock(productId);
     document.getElementById("variant-new-stock").value = "0";
     await loadVariantManager(productId);
     showAlert(document.getElementById("product-modal-alert"),"رنگ به محصول اضافه شد.","success");

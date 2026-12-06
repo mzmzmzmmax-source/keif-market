@@ -245,10 +245,25 @@
       height: 100%;
       object-fit: cover;
       opacity: 0;
-      transition: opacity .45s ease;
+      transform: scale(1.035) translateX(18px);
+      transition: opacity .55s ease, transform .75s cubic-bezier(.2,.7,.25,1);
+      will-change: opacity, transform;
     }
 
-    .hero-product-image.is-visible { opacity: 1; }
+    .hero-product-image.is-visible {
+      opacity: 1;
+      transform: scale(1) translateX(0);
+    }
+
+    .hero-product-image.slide-from-next { transform: scale(1.035) translateX(34px); }
+    .hero-product-image.slide-from-prev { transform: scale(1.035) translateX(-34px); }
+    .hero-product-image.is-visible.slide-from-next,
+    .hero-product-image.is-visible.slide-from-prev { transform: scale(1) translateX(0); }
+    .hero-art { touch-action: pan-y; cursor: grab; }
+    .hero-art.is-dragging { cursor: grabbing; }
+    @media (prefers-reduced-motion: reduce) {
+      .hero-product-image { transition: opacity .2s ease; transform: none !important; }
+    }
 
     .hero-slide-hit {
       position: absolute;
@@ -263,59 +278,7 @@
       cursor: pointer;
     }
 
-    .hero-slider-control {
-      position: absolute;
-      z-index: 4;
-      top: 50%;
-      transform: translateY(-50%);
-      width: 38px;
-      height: 38px;
-      display: grid;
-      place-items: center;
-      border: 1px solid #fff9;
-      border-radius: 50%;
-      background: #fffdf0e8;
-      color: #5d4939;
-      font-size: 25px;
-      line-height: 1;
-      box-shadow: 0 4px 14px #4d342c22;
-      cursor: pointer;
-    }
-
-    .hero-slider-prev { right: 14px; }
-    .hero-slider-next { left: 14px; }
-
-    .hero-slider-dots {
-      position: absolute;
-      z-index: 4;
-      left: 50%;
-      bottom: 17px;
-      transform: translateX(-50%);
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      padding: 7px 10px;
-      border-radius: 30px;
-      background: #fffdf0d9;
-    }
-
-    .hero-slider-dot {
-      width: 7px;
-      height: 7px;
-      padding: 0;
-      border: 0;
-      border-radius: 20px;
-      background: #b7a18a;
-      cursor: pointer;
-      transition: width .25s ease, background .25s ease;
-    }
-
-    .hero-slider-dot.active {
-      width: 21px;
-      background: #79543c;
-    }
-
-    .hero-art.is-loading .hero-slide-hit { pointer-events: none; }
+old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none; }
 
     .hero-art:before,
     .hero-art:after {  
@@ -1604,9 +1567,6 @@
       <img id="heroProductImage" class="hero-product-image" alt="محصول منتخب کیف مارکت" loading="eager" fetchpriority="high">
     </button>
     <div class="hero-tag" id="heroProductTag">نگاهی به انتخاب‌های کیف مارکت</div>
-    <button type="button" class="hero-slider-control hero-slider-prev" id="heroSliderPrev" aria-label="محصول قبلی">›</button>
-    <button type="button" class="hero-slider-control hero-slider-next" id="heroSliderNext" aria-label="محصول بعدی">‹</button>
-    <div class="hero-slider-dots" id="heroSliderDots" aria-label="انتخاب اسلاید"></div>
   </div>  
 </section>  
 
@@ -2029,9 +1989,8 @@
       const image = document.getElementById('heroProductImage');
       const fallback = document.getElementById('heroBagFallback');
       const tag = document.getElementById('heroProductTag');
-      const dots = document.getElementById('heroSliderDots');
       const slider = document.getElementById('homeProductSlider');
-      if (!image || !fallback || !tag || !dots || !slider) return;
+      if (!image || !fallback || !tag || !slider) return;
 
       if (!homeSliderItems.length) {
         image.classList.remove('is-visible');
@@ -2039,7 +1998,6 @@
         image.style.display = 'none';
         fallback.style.display = '';
         tag.textContent = 'نگاهی به انتخاب‌های کیف مارکت';
-        dots.innerHTML = '';
         if (homeSliderTimer) clearInterval(homeSliderTimer);
         homeSliderTimer = null;
         return;
@@ -2049,7 +2007,8 @@
       const item = homeSliderItems[homeSliderIndex];
       fallback.style.display = 'none';
       image.style.display = 'block';
-      image.classList.remove('is-visible');
+      image.classList.remove('is-visible', 'slide-from-next', 'slide-from-prev');
+      image.classList.add(homeSliderDirection < 0 ? 'slide-from-prev' : 'slide-from-next');
       image.alt = item.products?.name ? 'کیف ' + item.products.name : 'محصول منتخب کیف مارکت';
       image.onload = () => image.classList.add('is-visible');
       image.onerror = () => {
@@ -2061,22 +2020,13 @@
       else image.classList.add('is-visible');
       tag.textContent = item.products?.name || 'نگاهی به انتخاب‌های کیف مارکت';
 
-      dots.innerHTML = homeSliderItems.map((slide,index) =>
-        '<button type="button" class="hero-slider-dot' + (index===homeSliderIndex?' active':'') +
-        '" data-slide-index="' + index + '" aria-label="نمایش اسلاید ' + (index+1) + '"></button>'
-      ).join('');
-      dots.querySelectorAll('[data-slide-index]').forEach(button => {
-        button.addEventListener('click', () => {
-          homeSliderIndex = Number(button.dataset.slideIndex);
-          renderHomeSlider();
-          restartHomeSliderTimer();
-        });
-      });
       slider.dataset.productId = String(item.product_id);
     }
 
+    let homeSliderDirection = 1;
     function moveHomeSlider(direction) {
       if (homeSliderItems.length < 2) return;
+      homeSliderDirection = direction < 0 ? -1 : 1;
       homeSliderIndex = (homeSliderIndex + direction + homeSliderItems.length) % homeSliderItems.length;
       renderHomeSlider();
       restartHomeSliderTimer();
@@ -2087,6 +2037,7 @@
       homeSliderTimer = null;
       if (homeSliderItems.length > 1 && !document.hidden) {
         homeSliderTimer = setInterval(() => {
+          homeSliderDirection = 1;
           homeSliderIndex = (homeSliderIndex + 1) % homeSliderItems.length;
           renderHomeSlider();
         }, 2500);
@@ -2640,8 +2591,39 @@
 
       document.getElementById('galleryPrev').onclick = () => moveGallery(-1);
       document.getElementById('galleryNext').onclick = () => moveGallery(1);
-      document.getElementById('heroSliderPrev').onclick = () => moveHomeSlider(-1);
-      document.getElementById('heroSliderNext').onclick = () => moveHomeSlider(1);
+      const homeSliderSurface = document.getElementById('homeProductSlider');
+      let homeSliderPointerStart = null;
+      let homeSliderDragged = false;
+      homeSliderSurface.addEventListener('pointerdown', event => {
+        if (event.pointerType === 'mouse' && event.button !== 0) return;
+        homeSliderPointerStart = {x:event.clientX,y:event.clientY};
+        homeSliderDragged = false;
+        homeSliderSurface.classList.add('is-dragging');
+        if (event.pointerType === 'mouse') homeSliderSurface.setPointerCapture?.(event.pointerId);
+      });
+      homeSliderSurface.addEventListener('pointerup', event => {
+        if (!homeSliderPointerStart) return;
+        const dx = event.clientX - homeSliderPointerStart.x;
+        const dy = event.clientY - homeSliderPointerStart.y;
+        homeSliderSurface.classList.remove('is-dragging');
+        if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+          homeSliderDragged = true;
+          moveHomeSlider(dx < 0 ? 1 : -1);
+          event.preventDefault();
+        }
+        homeSliderPointerStart = null;
+      });
+      homeSliderSurface.addEventListener('pointercancel', () => {
+        homeSliderPointerStart = null;
+        homeSliderSurface.classList.remove('is-dragging');
+      });
+      homeSliderSurface.addEventListener('click', event => {
+        if (homeSliderDragged) {
+          event.preventDefault();
+          event.stopPropagation();
+          homeSliderDragged = false;
+        }
+      }, true);
       document.getElementById('heroSlideOpen').onclick = () => {
         const productId = Number(document.getElementById('homeProductSlider').dataset.productId);
         if (productId) openProductDetails(productId);

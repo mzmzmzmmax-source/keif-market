@@ -236,7 +236,18 @@
       border: 1px solid #c5a46d;  
     }  
   
-    .hero-art:before,  
+    .hero-product-image {
+      position: absolute;
+      inset: 12px;
+      z-index: 1;
+      display: none;
+      width: calc(100% - 24px);
+      height: calc(100% - 24px);
+      object-fit: contain;
+      filter: drop-shadow(0 18px 20px #4d342c25);
+    }
+
+    .hero-art:before,
     .hero-art:after {  
       content: "";  
       position: absolute;  
@@ -536,8 +547,8 @@
       transition: box-shadow .2s, border-color .2s;
       box-shadow: 0 4px 18px #4b352008;
       display: flex;
-      flex: 0 0 215px;
-      width: 215px;
+      flex: 0 0 245px;
+      width: 245px;
       min-width: 0;
       flex-direction: column;
       scroll-snap-align: start;
@@ -549,14 +560,35 @@
       border-color: #d8c19b;  
     }  
   
-    .productvisual {  
+    .productvisual {
       aspect-ratio: 4 / 5;
       height: auto;
-      flex: 0 0 auto;  
-      display: block;  
-      position: relative;  
-      overflow: hidden;  
-      background: linear-gradient(145deg, #eee3d4, #d8c1a8);  
+      flex: 0 0 auto;
+      display: block;
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      text-align: right;
+      background: linear-gradient(145deg, #f3ece2, #e5d6c3);
+      cursor: pointer;
+    }
+
+    .productvisual:focus-visible {
+      outline: 3px solid var(--gold);
+      outline-offset: -4px;
+    }
+
+    .productvisual img {
+      padding: 9px;
+      object-fit: contain;
+      transition: transform .35s ease;
+    }
+
+    .product:hover .productvisual img {
+      transform: scale(1.035);
     }  
   
     .productvisual .bagshape {  
@@ -601,13 +633,13 @@
     .tone7 { background: linear-gradient(135deg, #d1b6a0, #98745e); color: #98745e; }  
     .tone8 { background: linear-gradient(135deg, #b7a6a0, #75615e); color: #75615e; }  
   
-    .productvisual img {  
-      position: absolute;  
-      inset: 0;  
-      width: 100%;  
-      height: 100%;  
-      object-fit: cover;  
-      display: block;  
+    .productvisual img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
     }  
   
     .tag {  
@@ -634,15 +666,27 @@
       flex: 1;  
     }  
   
-    .productbody h3 {  
-      font-size: 14px;  
-      margin: 0 0 6px;  
-    }  
-  
-    .productbody p {  
-      font-size: 11px;  
-      color: var(--muted);  
-      margin: 0 0 13px;  
+    .productbody h3 {
+      font-size: 14px;
+      line-height: 1.8;
+      min-height: 50px;
+      margin: 0 0 2px;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
+    }
+
+    .productbody p {
+      font-size: 11px;
+      line-height: 1.8;
+      color: var(--muted);
+      min-height: 40px;
+      margin: 0 0 10px;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
     }  
   
     .price-row {  
@@ -1198,8 +1242,8 @@
       }
 
       .product {
-        flex-basis: 195px;
-        width: 195px;
+        flex-basis: 225px;
+        width: 225px;
       }  
   
       .navlinks {  
@@ -1298,9 +1342,9 @@
       }
 
       .product {
-        flex-basis: 58vw;
-        width: 58vw;
-        max-width: 195px;
+        flex-basis: 68vw;
+        width: 68vw;
+        max-width: 225px;
       }
 
       .product-carousel-controls {
@@ -1483,9 +1527,10 @@
           onclick="document.querySelector('#products').scrollIntoView({behavior:'smooth'})">  
           دیدن محصولات  
         </button>  
-      </div>  <div class="hero-art">  
-    <div class="hero-bag"></div>  
-    <div class="hero-tag">جزئیات کوچک، تفاوت بزرگ</div>  
+      </div>  <div class="hero-art">
+    <img id="heroProductImage" class="hero-product-image" alt="یکی از کیف‌های منتخب کیف مارکت" loading="eager" fetchpriority="high">
+    <div class="hero-bag" id="heroBagFallback"></div>
+    <div class="hero-tag">نگاهی به انتخاب‌های کیف مارکت</div>
   </div>  
 </section>  
 
@@ -1511,8 +1556,8 @@
 <section id="products">  
   <div class="sectionhead">  
     <div>  
-      <h2>محصولات منتخب</h2>  
-      <p>مدل‌ها و رنگ‌های پیشنهادی کیف مارکت</p>  
+      <h2>جدیدترین محصولات</h2>
+      <p>تازه‌ترین مدل‌های اضافه‌شده به کیف مارکت</p>  
     </div>  
   </div>  
 
@@ -1886,19 +1931,37 @@
 
       return `
         <article class="product">
-          <div class="productvisual">
+          <button type="button" class="productvisual product-open" data-id="${Number(product.id)}" aria-label="مشاهده جزئیات ${esc(product.name)}">
             <span class="tag">${esc(category)}</span>
             ${image}
-          </div>
+          </button>
           <div class="productbody">
             <h3>${esc(product.name)}</h3>
             <p>${esc(product.description || 'انتخابی از کیف مارکت')}</p>
             <div class="price-row">
               <span class="price">${fmt(product.price)}</span>
-              <button class="add" data-id="${Number(product.id)}">افزودن +</button>
+              <button class="add" data-id="${Number(product.id)}">مشاهده و انتخاب رنگ</button>
             </div>
           </div>
         </article>`;
+    }
+
+    function updateHeroProductImage() {
+      const featured = products.find(product => getProductCardImage(product.id));
+      const imageUrl = featured ? getProductCardImage(featured.id) : '';
+      const image = document.getElementById('heroProductImage');
+      const fallback = document.getElementById('heroBagFallback');
+      if (!image || !fallback || !imageUrl) return;
+
+      image.onload = () => {
+        image.style.display = 'block';
+        fallback.style.display = 'none';
+      };
+      image.onerror = () => {
+        image.style.display = 'none';
+        fallback.style.display = '';
+      };
+      image.src = imageUrl;
     }
 
     function renderCategoryShowcases() {
@@ -1956,6 +2019,10 @@
             : '<div class="category-showcase-empty">هنوز محصولی در این دسته ثبت نشده است.</div>'}
         </section>`
       ).join('');
+
+      container.querySelectorAll('.product-open').forEach(button => {
+        button.addEventListener('click', () => openProductDetails(Number(button.dataset.id)));
+      });
 
       container.querySelectorAll('.add').forEach(button => {
         button.addEventListener('click', () => openProductDetails(Number(button.dataset.id)));
@@ -2054,28 +2121,28 @@
           `
           : `<div class="bagshape tone1"></div>`;
   
-        return `  
-          <article class="product">  
-            <div class="productvisual">  
-              <span class="tag">${esc(category)}</span>  
-              ${image}  
-            </div>  
-  
-            <div class="productbody">  
-              <h3>${esc(product.name)}</h3>  
-              <p>${esc(product.description || 'انتخابی از کیف مارکت')}</p>  
-  
-              <div class="price-row">  
-                <span class="price">${fmt(product.price)}</span>  
-                <button class="add" data-id="${Number(product.id)}">  
-                  افزودن +  
-                </button>  
-              </div>  
-            </div>  
-          </article>  
+        return `
+          <article class="product">
+            <button type="button" class="productvisual product-open" data-id="${Number(product.id)}" aria-label="مشاهده جزئیات ${esc(product.name)}">
+              <span class="tag">${esc(category)}</span>
+              ${image}
+            </button>
+            <div class="productbody">
+              <h3>${esc(product.name)}</h3>
+              <p>${esc(product.description || 'انتخابی از کیف مارکت')}</p>
+              <div class="price-row">
+                <span class="price">${fmt(product.price)}</span>
+                <button class="add" data-id="${Number(product.id)}">مشاهده و انتخاب رنگ</button>
+              </div>
+            </div>
+          </article>
         `;  
       }).join('');  
   
+      grid.querySelectorAll('.product-open').forEach(button => {
+        button.addEventListener('click', () => openProductDetails(Number(button.dataset.id)));
+      });
+
       grid.querySelectorAll('.add').forEach(button => {
         button.addEventListener('click', () => openProductDetails(Number(button.dataset.id)));
       });
@@ -2340,6 +2407,7 @@
 
         if (imageState.status === 'fulfilled' && !imageState.value.error) {
           productImages = imageState.value.data || [];
+          updateHeroProductImage();
         } else {
           productImages = [];
           console.warn('دریافت تصاویر محصولات انجام نشد:',

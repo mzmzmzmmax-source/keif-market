@@ -1993,7 +1993,7 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
       if (!image || !fallback || !tag || !slider) return;
 
       if (!homeSliderItems.length) {
-        image.classList.remove('is-visible');
+        image.classList.remove('is-visible', 'slide-from-next', 'slide-from-prev');
         image.removeAttribute('src');
         image.style.display = 'none';
         fallback.style.display = '';
@@ -2005,21 +2005,34 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
 
       homeSliderIndex = ((homeSliderIndex % homeSliderItems.length) + homeSliderItems.length) % homeSliderItems.length;
       const item = homeSliderItems[homeSliderIndex];
+      const nextImageUrl = item.image_url;
       fallback.style.display = 'none';
       image.style.display = 'block';
       image.classList.remove('is-visible', 'slide-from-next', 'slide-from-prev');
       image.classList.add(homeSliderDirection < 0 ? 'slide-from-prev' : 'slide-from-next');
+      void image.offsetWidth;
+
       image.alt = item.products?.name ? 'کیف ' + item.products.name : 'محصول منتخب کیف مارکت';
-      image.onload = () => image.classList.add('is-visible');
+      image.onload = () => {
+        requestAnimationFrame(() => image.classList.add('is-visible'));
+      };
       image.onerror = () => {
-        image.classList.remove('is-visible');
+        image.classList.remove('is-visible', 'slide-from-next', 'slide-from-prev');
         image.style.display = 'none';
         fallback.style.display = '';
       };
-      if (image.src !== item.image_url) image.src = item.image_url;
-      else image.classList.add('is-visible');
-      tag.textContent = item.products?.name || 'نگاهی به انتخاب‌های کیف مارکت';
 
+      const currentImageUrl = image.getAttribute('src');
+      if (currentImageUrl !== nextImageUrl) {
+        image.src = nextImageUrl;
+        if (image.complete && image.naturalWidth > 0) {
+          requestAnimationFrame(() => image.classList.add('is-visible'));
+        }
+      } else if (image.complete && image.naturalWidth > 0) {
+        requestAnimationFrame(() => image.classList.add('is-visible'));
+      }
+
+      tag.textContent = item.products?.name || 'نگاهی به انتخاب‌های کیف مارکت';
       slider.dataset.productId = String(item.product_id);
     }
 

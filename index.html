@@ -2561,7 +2561,6 @@
 
         if (imageState.status === 'fulfilled' && !imageState.value.error) {
           productImages = imageState.value.data || [];
-          updateHeroProductImage();
         } else {
           productImages = [];
           console.warn('دریافت تصاویر محصولات انجام نشد:',

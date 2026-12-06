@@ -1927,7 +1927,7 @@
       const cardImage = getProductCardImage(product.id);
       const image = cardImage
         ? `<img src="${esc(cardImage)}" alt="${esc(product.name)}" loading="lazy" onerror="this.style.display='none'">`
-        : '<div class="bagshape tone1"></div>';
+        : '<span class="bagshape tone1"></span>';
 
       return `
         <article class="product">
@@ -2119,7 +2119,7 @@
               onerror="this.style.display='none'"
             >
           `
-          : `<div class="bagshape tone1"></div>`;
+          : `<span class="bagshape tone1"></span>`;
   
         return `
           <article class="product">

@@ -204,6 +204,33 @@ textarea{min-height:90px;resize:vertical}
   box-shadow:var(--shadow);
 }
 .panel.active{display:block}
+.slider-help{margin:-7px 0 17px;color:var(--muted);font-size:13px}
+.slider-add-box{padding:15px;border:1px solid var(--border);border-radius:14px;background:#fffaf1;margin-bottom:18px}
+.slider-add-box h3{margin:0 0 12px;font-size:15px}
+.slider-add-box small{display:block;color:var(--muted);font-size:11px;margin-top:8px}
+.slider-add-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:12px;align-items:end}
+.slider-add-grid .form-group{margin:0}
+.slider-add-grid input,.slider-add-grid select{width:100%;min-width:0}
+.slider-items-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:13px}
+.slider-item-card{min-width:0;border:1px solid var(--border);border-radius:14px;background:#fff;padding:11px;box-shadow:0 4px 14px #4936290a}
+.slider-item-card img{width:100%;height:175px;display:block;object-fit:cover;border-radius:10px;background:#f1e6d6}
+.slider-item-title{font-size:13px;font-weight:bold;margin:9px 0 10px;line-height:1.8}
+.slider-item-fields{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.slider-item-fields label,.slider-item-upload label{display:block;font-size:11px;color:var(--muted);margin-bottom:4px}
+.slider-item-fields input,.slider-item-fields select{width:100%;min-width:0;padding:8px;border:1px solid var(--border);border-radius:9px;background:#fffdf9}
+.slider-item-upload{margin-top:10px}
+.slider-item-upload input{width:100%;font-size:11px}
+.slider-item-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.slider-item-actions .btn{flex:1}
+@media(max-width:680px){
+  .slider-add-grid{grid-template-columns:1fr}
+  .slider-add-grid .btn{width:100%}
+  .slider-items-grid{grid-template-columns:1fr 1fr}
+  .slider-item-card img{height:130px}
+}
+@media(max-width:390px){
+  .slider-items-grid{grid-template-columns:1fr}
+}
 .panel-header{
   display:flex;
   align-items:center;
@@ -521,6 +548,7 @@ tr:hover td{background:#fffaf1}
       <button class="tab-btn active" data-tab="orders">سفارش‌ها</button>
       <button class="tab-btn" data-tab="products">محصولات</button>
       <button class="tab-btn" data-tab="categories">دسته‌بندی‌ها</button>
+      <button class="tab-btn" data-tab="slider">اسلایدر صفحه اصلی</button>
     </div>
 
     <section id="panel-orders" class="panel active">
@@ -573,6 +601,33 @@ tr:hover td{background:#fffaf1}
         </table>
       </div>
       <div id="categories-empty" class="empty-state" style="display:none">هیچ دسته‌بندی‌ای ثبت نشده است.</div>
+    </section>
+
+    <section id="panel-slider" class="panel">
+      <div class="panel-header">
+        <h2>مدیریت اسلایدر صفحه اصلی</h2>
+        <button type="button" class="btn btn-outline btn-sm" id="slider-refresh">به‌روزرسانی</button>
+      </div>
+      <p class="slider-help">محصولات این بخش در صفحه اصلی به‌صورت خودکار هر ۲٫۵ ثانیه جابه‌جا می‌شوند. می‌توانی تصویر اختصاصی، ترتیب و وضعیت نمایش هر اسلاید را مدیریت کنی.</p>
+      <div id="slider-alert" class="alert"></div>
+      <section class="slider-add-box">
+        <h3>افزودن محصول به اسلایدر</h3>
+        <div class="slider-add-grid">
+          <div class="form-group">
+            <label for="slider-product-select">محصول</label>
+            <select id="slider-product-select"><option value="">در حال دریافت محصولات...</option></select>
+          </div>
+          <div class="form-group">
+            <label for="slider-new-image">تصویر اختصاصی (اختیاری)</label>
+            <input type="file" id="slider-new-image" accept="image/jpeg,image/png,image/webp">
+          </div>
+          <button type="button" class="btn btn-primary" id="slider-add-btn">افزودن به اسلایدر</button>
+        </div>
+        <small>اگر تصویر اختصاصی انتخاب نکنی، تصویر اصلی همان محصول استفاده می‌شود.</small>
+      </section>
+      <div id="slider-loading" class="loading">در حال دریافت اسلایدر...</div>
+      <div id="slider-empty" class="empty-state" style="display:none">هنوز محصولی به اسلایدر اضافه نشده است.</div>
+      <div id="slider-items-list" class="slider-items-grid"></div>
     </section>
   </main>
 </div>
@@ -725,6 +780,9 @@ let productsCache = [];
 let colorsCache = [];
 let productVariantsCache = [];
 let productImagesCache = [];
+let homeSliderCache = [];
+let sliderProductsCache = [];
+let sliderBusy = false;
 
 let ordersLoading = false;
 let productsLoading = false;
@@ -828,6 +886,7 @@ function showDashboard(){
   loadCategories();
   loadProducts();
   loadOrders();
+  loadHomeSlider();
 }
 
 async function checkSession(){
@@ -993,6 +1052,7 @@ document.querySelectorAll(".tab-btn").forEach(btn=>{
     if(btn.dataset.tab==="orders")loadOrders();
     if(btn.dataset.tab==="products")loadProducts();
     if(btn.dataset.tab==="categories")loadCategories();
+    if(btn.dataset.tab==="slider")loadHomeSlider();
   });
 });
 
@@ -1674,6 +1734,214 @@ document.getElementById("category-form").addEventListener("submit",async e=>{
     setButtonLoading(btn,false);
   }
 });
+
+/* HOME PAGE SLIDER */
+
+function sliderStoragePath(url){
+  try{
+    const pathname = new URL(url).pathname;
+    const marker = "/storage/v1/object/public/product-images/";
+    const pos = pathname.indexOf(marker);
+    return pos < 0 ? null : pathname.slice(pos + marker.length).split("/").map(decodeURIComponent).join("/");
+  }catch(_){return null;}
+}
+
+function validateSliderImage(file){
+  if(!file)return "ابتدا تصویر را انتخاب کن.";
+  if(!["image/jpeg","image/png","image/webp"].includes(file.type))return "فقط تصویر JPG، PNG یا WEBP پذیرفته می‌شود.";
+  if(file.size > 5 * 1024 * 1024)return "حجم تصویر نباید بیشتر از ۵ مگابایت باشد.";
+  return "";
+}
+
+async function uploadSliderImage(file,productId){
+  const validation = validateSliderImage(file);
+  if(validation)throw new Error(validation);
+  const extension = file.type==="image/jpeg" ? "jpg" : file.type==="image/png" ? "png" : "webp";
+  const path = "home-slider/" + Number(productId) + "-" + crypto.randomUUID() + "." + extension;
+  const {error} = await sb.storage.from("product-images").upload(path,file,{
+    cacheControl:"31536000",contentType:file.type,upsert:false
+  });
+  if(error)throw error;
+  const {data} = sb.storage.from("product-images").getPublicUrl(path);
+  return data.publicUrl;
+}
+
+async function loadHomeSlider(){
+  if(sliderBusy)return;
+  sliderBusy = true;
+  const loading = document.getElementById("slider-loading");
+  const list = document.getElementById("slider-items-list");
+  const empty = document.getElementById("slider-empty");
+  const alertEl = document.getElementById("slider-alert");
+  if(!loading || !list || !empty)return;
+  loading.style.display = "block";
+  list.innerHTML = "";
+  empty.style.display = "none";
+  hideAlert(alertEl);
+  try{
+    const [slidesResult,productsResult] = await Promise.all([
+      sb.from("home_slider_items")
+        .select("id,product_id,image_url,sort_order,is_active,products(name)")
+        .order("sort_order",{ascending:true})
+        .order("id",{ascending:true}),
+      sb.from("products")
+        .select("id,name,image_url,is_active")
+        .order("created_at",{ascending:false})
+    ]);
+    if(slidesResult.error)throw slidesResult.error;
+    if(productsResult.error)throw productsResult.error;
+    homeSliderCache = slidesResult.data || [];
+    sliderProductsCache = productsResult.data || [];
+    const selected = new Set(homeSliderCache.map(item=>String(item.product_id)));
+    const select = document.getElementById("slider-product-select");
+    const available = sliderProductsCache.filter(p=>!selected.has(String(p.id)));
+    select.innerHTML = '<option value="">انتخاب محصول...</option>' + available.map(p=>
+      '<option value="'+Number(p.id)+'">'+escapeHtml(p.name)+'</option>'
+    ).join("");
+    select.disabled = !available.length;
+    document.getElementById("slider-add-btn").disabled = !available.length;
+    if(!homeSliderCache.length){
+      empty.style.display = "block";
+      return;
+    }
+    list.innerHTML = homeSliderCache.map(item=>{
+      const productName = item.products?.name || ("محصول شماره "+item.product_id);
+      return `
+        <article class="slider-item-card" data-slider-id="${Number(item.id)}">
+          <img src="${escapeAttr(item.image_url)}" alt="${escapeAttr(productName)}" loading="lazy">
+          <div class="slider-item-title">${escapeHtml(productName)}</div>
+          <div class="slider-item-fields">
+            <div>
+              <label>ترتیب نمایش</label>
+              <input type="number" min="0" step="1" value="${Number(item.sort_order)||0}" data-slider-order>
+            </div>
+            <div>
+              <label>وضعیت نمایش</label>
+              <select data-slider-active>
+                <option value="true" ${item.is_active?"selected":""}>فعال</option>
+                <option value="false" ${!item.is_active?"selected":""}>غیرفعال</option>
+              </select>
+            </div>
+          </div>
+          <div class="slider-item-upload">
+            <label>جایگزینی تصویر این اسلاید</label>
+            <input type="file" accept="image/jpeg,image/png,image/webp" data-slider-file>
+          </div>
+          <div class="slider-item-actions">
+            <button type="button" class="btn btn-outline btn-sm" onclick="saveHomeSliderItem(${Number(item.id)},this)">ذخیره تنظیمات</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="deleteHomeSliderItem(${Number(item.id)})">حذف</button>
+          </div>
+        </article>`;
+    }).join("");
+  }catch(error){
+    console.error("Load home slider error:",error);
+    showAlert(alertEl,"دریافت اسلایدر انجام نشد: "+(error.message || "خطای نامشخص"));
+  }finally{
+    loading.style.display = "none";
+    sliderBusy = false;
+  }
+}
+
+document.getElementById("slider-refresh").addEventListener("click",loadHomeSlider);
+
+document.getElementById("slider-add-btn").addEventListener("click",async()=>{
+  const select = document.getElementById("slider-product-select");
+  const fileInput = document.getElementById("slider-new-image");
+  const button = document.getElementById("slider-add-btn");
+  const alertEl = document.getElementById("slider-alert");
+  const productId = Number(select.value);
+  const product = sliderProductsCache.find(p=>Number(p.id)===productId);
+  if(!productId || !product){
+    showAlert(alertEl,"ابتدا یک محصول انتخاب کن.");
+    return;
+  }
+  if(!product.image_url && !fileInput.files?.[0]){
+    showAlert(alertEl,"این محصول تصویر اصلی ندارد؛ برای افزودن آن یک تصویر انتخاب کن.");
+    return;
+  }
+  setButtonLoading(button,true,"در حال افزودن...");
+  let uploadedUrl = null;
+  try{
+    if(fileInput.files?.[0]) uploadedUrl = await uploadSliderImage(fileInput.files[0],productId);
+    const imageUrl = uploadedUrl || product.image_url;
+    const nextOrder = homeSliderCache.reduce((max,item)=>Math.max(max,Number(item.sort_order)||0),-1)+1;
+    const {error} = await sb.from("home_slider_items").insert({
+      product_id:productId,image_url:imageUrl,sort_order:nextOrder,is_active:true
+    });
+    if(error)throw error;
+    select.value = "";
+    fileInput.value = "";
+    showAlert(alertEl,"محصول به اسلایدر اضافه شد.","success");
+    await loadHomeSlider();
+  }catch(error){
+    console.error("Add home slider item error:",error);
+    if(uploadedUrl){
+      const path=sliderStoragePath(uploadedUrl);
+      if(path)await sb.storage.from("product-images").remove([path]);
+    }
+    showAlert(alertEl,"افزودن محصول انجام نشد: "+(error.message || "خطای نامشخص"));
+  }finally{
+    setButtonLoading(button,false);
+  }
+});
+
+window.saveHomeSliderItem = async(itemId,button)=>{
+  const card = button.closest(".slider-item-card");
+  if(!card)return;
+  const item = homeSliderCache.find(x=>Number(x.id)===Number(itemId));
+  if(!item)return;
+  const sortOrder = Number(card.querySelector("[data-slider-order]").value);
+  const isActive = card.querySelector("[data-slider-active]").value==="true";
+  const file = card.querySelector("[data-slider-file]").files?.[0] || null;
+  if(!Number.isInteger(sortOrder) || sortOrder<0){
+    showAlert(document.getElementById("slider-alert"),"ترتیب باید عدد صحیح و غیرمنفی باشد.");
+    return;
+  }
+  setButtonLoading(button,true,"در حال ذخیره...");
+  let newImageUrl = null;
+  try{
+    if(file)newImageUrl = await uploadSliderImage(file,item.product_id);
+    const updates = {sort_order:sortOrder,is_active:isActive,updated_at:new Date().toISOString()};
+    if(newImageUrl)updates.image_url=newImageUrl;
+    const {error} = await sb.from("home_slider_items").update(updates).eq("id",itemId);
+    if(error)throw error;
+    if(newImageUrl && item.image_url!==newImageUrl){
+      const oldPath=sliderStoragePath(item.image_url);
+      if(oldPath?.startsWith("home-slider/"))await sb.storage.from("product-images").remove([oldPath]);
+    }
+    showAlert(document.getElementById("slider-alert"),"تنظیمات اسلاید ذخیره شد.","success");
+    await loadHomeSlider();
+  }catch(error){
+    console.error("Save home slider item error:",error);
+    if(newImageUrl){
+      const path=sliderStoragePath(newImageUrl);
+      if(path)await sb.storage.from("product-images").remove([path]);
+    }
+    showAlert(document.getElementById("slider-alert"),"ذخیره اسلاید انجام نشد: "+(error.message || "نامشخص"));
+  }finally{
+    setButtonLoading(button,false);
+  }
+};
+
+window.deleteHomeSliderItem = async itemId=>{
+  const item=homeSliderCache.find(x=>Number(x.id)===Number(itemId));
+  if(!item)return;
+  if(!confirm("این محصول از اسلایدر صفحه اصلی حذف شود؟"))return;
+  try{
+    const {error}=await sb.from("home_slider_items").delete().eq("id",itemId);
+    if(error)throw error;
+    const path=sliderStoragePath(item.image_url);
+    if(path?.startsWith("home-slider/")){
+      const {error:storageError}=await sb.storage.from("product-images").remove([path]);
+      if(storageError)console.warn("Slider image cleanup failed:",storageError);
+    }
+    showAlert(document.getElementById("slider-alert"),"محصول از اسلایدر حذف شد.","success");
+    await loadHomeSlider();
+  }catch(error){
+    console.error("Delete home slider item error:",error);
+    showAlert(document.getElementById("slider-alert"),"حذف اسلاید انجام نشد: "+(error.message || "نامشخص"));
+  }
+};
 
 /* PRODUCTS */
 

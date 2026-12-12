@@ -31,12 +31,13 @@ function productHtml(p, images, variants) {
   const availability = available ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock';
   const mainImage = (images.find(x => x.is_primary) || images[0] || {}).image_url || p.image_url || '';
   const gallery = images.length ? images : (mainImage ? [{ image_url: mainImage }] : []);
-  const imageTags = gallery.map((im, i) => '<img src="' + esc(im.image_url) + '" alt="' + name + ' - تصویر ' + (i + 1) + '" loading="' + (i ? 'lazy' : 'eager') + '">').join('');
+  const imageTags = gallery.map((im, i) => '<img src="' + esc(im.image_url) + '" alt="' + name + ' - تصویر ' + (i + 1) + '" loading="' + (i ? 'lazy' : 'eager') + '" decoding="async"' + (i === 0 ? ' fetchpriority="high"' : ' fetchpriority="low"') + '>').join('');
   const colorText = colors.length ? colors.map(v => esc(v.name) + (v.stock > 0 ? ' (' + v.stock.toLocaleString('fa-IR') + ' عدد موجود)' : ' (ناموجود)')).join('، ') : 'در حال حاضر رنگ فعالی برای سفارش آنلاین ثبت نشده است.';
   const url = SITE + '/product/' + p.id + '/';
   const jsonLd = { '@context': 'https://schema.org', '@type': 'Product', name: plain(p.name), description, image: gallery.map(x => x.image_url).filter(Boolean), sku: String(p.id), brand: { '@type': 'Brand', name: 'KIF MARKET' }, offers: { '@type': 'Offer', url, priceCurrency: 'IRR', price: String(priceRial), availability, inventoryLevel: { '@type': 'QuantitativeValue', value: stockQuantity }, itemCondition: 'https://schema.org/NewCondition' } };
   const jsonText = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
   return '<!doctype html>\n<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f5efe5">' +
+    '<link rel="preconnect" href="https://vtderzmdfobjrgbzrwmm.supabase.co" crossorigin><link rel="dns-prefetch" href="//vtderzmdfobjrgbzrwmm.supabase.co">' +
     '<title>' + name + ' | خرید از کیف مارکت</title><meta name="description" content="' + descriptionHtml.slice(0, 300) + '"><link rel="canonical" href="' + url + '">' +
     '<meta name="product_id" content="' + esc(p.id) + '"><meta name="product_name" content="' + esc(plain(p.name)) + '"><meta name="product_price" content="' + price + '"><meta name="availability" content="' + (available ? 'instock' : 'outofstock') + '">' +
     '<meta property="og:type" content="product"><meta property="og:site_name" content="KIF MARKET"><meta property="og:title" content="' + name + ' | کیف مارکت"><meta property="og:description" content="' + descriptionHtml.slice(0, 300) + '"><meta property="og:url" content="' + url + '">' +

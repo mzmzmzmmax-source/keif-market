@@ -1006,6 +1006,10 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
     .gallery-empty{height:220px;display:grid;place-items:center;color:var(--muted);font-size:13px}
     .detail-description{color:var(--muted);font-size:12px;line-height:2;margin:0 0 12px}
     .detail-colors{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+    .detail-dimensions{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+    .dimension-option{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:82px;border:1px solid var(--line);background:#fff;border-radius:12px;padding:7px 12px;color:var(--ink);font-size:12px}
+    .dimension-option strong{font-size:14px;color:var(--brown)}
+    .dimension-option small{font-size:10px;color:var(--muted)}
     .color-option{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:#fff;border-radius:12px;padding:8px 11px;color:var(--ink);font-size:12px}
     .color-option.selected{border-color:var(--brown);box-shadow:0 0 0 2px #79543c20;background:#f8f0e5}
     .color-dot{width:19px;height:19px;border:1px solid #0002;border-radius:50%;flex:0 0 19px}
@@ -1680,6 +1684,7 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
         <span class="gallery-counter" id="galleryCounter" style="display:none"></span>
       </div>
       <p class="detail-description" id="detailDescription"></p>
+      <div class="detail-dimensions" id="detailDimensions" style="display:none"></div>
       <strong>رنگ موردنظر را انتخاب کن:</strong>
       <div class="detail-colors" id="detailColors"></div>
       <div class="detail-stock" id="detailStock">ابتدا یک رنگ انتخاب کن.</div>
@@ -2318,6 +2323,7 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
       document.getElementById('detailTitle').textContent = product.name;
       document.getElementById('detailDescription').textContent = product.description || 'انتخابی از کیف مارکت';
       renderDetailGallery(getProductImages(product.id));
+      renderDetailDimensions(product);
       renderDetailColors();
       document.getElementById('detailOverlay').classList.add('show');
       document.body.style.overflow = 'hidden';
@@ -2348,6 +2354,19 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
     function openLinkedProduct() {
       const id = new URLSearchParams(window.location.search).get('product');
       if (id && /^[1-9][0-9]*$/.test(id)) openProductDetails(Number(id), false);
+    }
+
+    function renderDetailDimensions(product) {
+      const box = document.getElementById('detailDimensions');
+      const dimensions = [
+        ['طول', product?.length_cm], ['عرض', product?.width_cm], ['ارتفاع', product?.height_cm]
+      ].filter(([, value]) => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value)) && Number(value) > 0);
+      if (!dimensions.length) { box.innerHTML = ''; box.style.display = 'none'; return; }
+      box.innerHTML = dimensions.map(([label, value]) => `
+        <div class="dimension-option"><small>${label}</small>
+          <strong>${Number(value).toLocaleString('fa-IR', { maximumFractionDigits: 2 })}</strong>
+          <small>سانتی‌متر</small></div>`).join('');
+      box.style.display = 'flex';
     }
 
     function renderDetailColors() {
@@ -2469,7 +2488,8 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
         const [categoryState, productState] = await Promise.allSettled([
           db.from('categories').select('id,name,parent_id').eq('is_active', true).order('name'),
           db.from('products').select(`
-            id, name, description, price, is_active, category_id, categories(name)
+            id, name, description, price, is_active, category_id,
+            length_cm, width_cm, height_cm, categories(name)
           `).eq('is_active', true).order('created_at', { ascending: false })
         ]);
 

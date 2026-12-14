@@ -2479,11 +2479,11 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
       ).join('');
 
       container.querySelectorAll('.product-open').forEach(button => {
-        button.addEventListener('click', () => openProductDetails(Number(button.dataset.id)));
+        button.addEventListener('click', () => navigateToProductPage(Number(button.dataset.id)));
       });
 
       container.querySelectorAll('.add').forEach(button => {
-        button.addEventListener('click', () => openProductDetails(Number(button.dataset.id)));
+        button.addEventListener('click', () => navigateToProductPage(Number(button.dataset.id)));
       });
 
       container.querySelectorAll('[data-show-all]').forEach(button => {
@@ -2598,11 +2598,11 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
       }).join('');  
   
       grid.querySelectorAll('.product-open').forEach(button => {
-        button.addEventListener('click', () => openProductDetails(Number(button.dataset.id)));
+        button.addEventListener('click', () => navigateToProductPage(Number(button.dataset.id)));
       });
 
       grid.querySelectorAll('.add').forEach(button => {
-        button.addEventListener('click', () => openProductDetails(Number(button.dataset.id)));
+        button.addEventListener('click', () => navigateToProductPage(Number(button.dataset.id)));
       });
     }  
   
@@ -2647,6 +2647,12 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
       if (selectedGalleryImages.length < 2) return;
       selectedGalleryIndex = (selectedGalleryIndex + direction + selectedGalleryImages.length) % selectedGalleryImages.length;
       renderDetailGallery(selectedGalleryImages);
+    }
+
+    function navigateToProductPage(id) {
+      const productId = Number(id);
+      if (!Number.isInteger(productId) || productId <= 0) return toast('محصول پیدا نشد');
+      window.location.href = '/product/' + productId + '/';
     }
 
     function openProductDetails(id, updateUrl = true) {
@@ -2996,7 +3002,7 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
       }, true);
       document.getElementById('heroSlideOpen').onclick = () => {
         const productId = Number(document.getElementById('homeProductSlider').dataset.productId);
-        if (productId) openProductDetails(productId);
+        if (productId) navigateToProductPage(productId);
       };
       document.addEventListener('visibilitychange', () => {
         if (document.hidden) {

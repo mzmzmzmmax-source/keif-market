@@ -658,6 +658,15 @@ tr:hover td{background:#fffaf1}
         <label for="product-price">قیمت (تومان) *</label>
         <input type="number" id="product-price" required min="0" step="1000">
       </div>
+      <div class="form-group">
+        <label>ابعاد محصول (سانتی‌متر)</label>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+          <div><label for="product-length" style="font-size:12px">طول</label><input type="number" id="product-length" min="0.1" step="0.1" placeholder="طول"></div>
+          <div><label for="product-width" style="font-size:12px">عرض</label><input type="number" id="product-width" min="0.1" step="0.1" placeholder="عرض"></div>
+          <div><label for="product-height" style="font-size:12px">ارتفاع</label><input type="number" id="product-height" min="0.1" step="0.1" placeholder="ارتفاع"></div>
+        </div>
+        <p class="variant-help">این ابعاد برای همه رنگ‌های محصول یکسان است؛ واردکردن آن‌ها اختیاری است.</p>
+      </div>
 
       <input type="hidden" id="product-image">
 
@@ -1698,6 +1707,11 @@ document.getElementById("category-form").addEventListener("submit",async e=>{
     return;
   }
 
+  if([payload.length_cm,payload.width_cm,payload.height_cm].some(value => value !== null && (!Number.isFinite(value) || value <= 0))){
+    showAlert(alertEl,"ابعاد باید عددی بزرگ‌تر از صفر باشند یا خالی بمانند.");
+    return;
+  }
+
   setButtonLoading(btn,true,"در حال ذخیره...");
 
   try{
@@ -1972,6 +1986,9 @@ async function loadProducts(){
         is_active,
         created_at,
         category_id,
+        length_cm,
+        width_cm,
+        height_cm,
         categories(id,name)
       `)
       .order("created_at",{ascending:false});
@@ -2515,6 +2532,9 @@ async function openProductModal(edit=null){
     document.getElementById("product-category").value = edit.category_id || "";
     document.getElementById("product-description").value = edit.description || "";
     document.getElementById("product-price").value = edit.price ?? "";
+    document.getElementById("product-length").value = edit.length_cm ?? "";
+    document.getElementById("product-width").value = edit.width_cm ?? "";
+    document.getElementById("product-height").value = edit.height_cm ?? "";
     document.getElementById("product-image").value = edit.image_url || "";
     document.getElementById("product-active").value = String(edit.is_active);
   }
@@ -2689,6 +2709,9 @@ document.getElementById("product-form").addEventListener("submit",async e=>{
     category_id:document.getElementById("product-category").value,
     description:document.getElementById("product-description").value.trim() || null,
     price:Number(document.getElementById("product-price").value),
+    length_cm:document.getElementById("product-length").value.trim()==="" ? null : Number(document.getElementById("product-length").value),
+    width_cm:document.getElementById("product-width").value.trim()==="" ? null : Number(document.getElementById("product-width").value),
+    height_cm:document.getElementById("product-height").value.trim()==="" ? null : Number(document.getElementById("product-height").value),
     image_url:document.getElementById("product-image").value.trim() || null,
     is_active:document.getElementById("product-active").value==="true"
   };

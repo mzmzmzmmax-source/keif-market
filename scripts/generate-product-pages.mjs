@@ -24,43 +24,97 @@ function productHtml(p, images, variants) {
   const descriptionHtml = esc(description);
   const price = Number(p.price) || 0;
   const priceRial = Math.round(price * 10);
-  const colors = variants.filter(v => v.is_active && v.colors && v.colors.is_active).map(v => ({ name: v.colors.name, stock: Number(v.stock) || 0 }));
+  const colors = variants.filter(v => v.is_active && v.colors && v.colors.is_active)
+    .map(v => ({ name: v.colors.name, hex: v.colors.hex_code || '#d8c6ad', stock: Number(v.stock) || 0 }));
   const dimensions = [
     ['طول', p.length_cm], ['عرض', p.width_cm], ['ارتفاع', p.height_cm]
   ].filter(([, value]) => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value)) && Number(value) > 0)
-   .map(([label, value]) => '<span class="dimension">' + label + ': ' + Number(value).toLocaleString('fa-IR', { maximumFractionDigits: 2 }) + ' سانتی‌متر</span>').join('');
+   .map(([label, value]) => '<div class="dimension"><span>' + label + '</span><strong>' +
+     Number(value).toLocaleString('fa-IR', { maximumFractionDigits: 2 }) + ' سانتی‌متر</strong></div>').join('');
   const stockQuantity = colors.reduce((sum, v) => sum + v.stock, 0);
   const available = stockQuantity > 0;
-  const stockLabel = available ? 'موجود' : 'ناموجود';
   const availability = available ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock';
   const mainImage = (images.find(x => x.is_primary) || images[0] || {}).image_url || p.image_url || '';
   const gallery = images.length ? images : (mainImage ? [{ image_url: mainImage }] : []);
-  const imageTags = gallery.map((im, i) => '<img src="' + esc(im.image_url) + '" alt="' + name + ' - تصویر ' + (i + 1) + '" loading="' + (i ? 'lazy' : 'eager') + '" decoding="async"' + (i === 0 ? ' fetchpriority="high"' : ' fetchpriority="low"') + '>').join('');
-  const colorText = colors.length ? colors.map(v => esc(v.name) + (v.stock > 0 ? ' (' + v.stock.toLocaleString('fa-IR') + ' عدد موجود)' : ' (ناموجود)')).join('، ') : 'در حال حاضر رنگ فعالی برای سفارش آنلاین ثبت نشده است.';
+  const imageTags = gallery.map((im, i) => '<button class="thumb' + (i === 0 ? ' active' : '') +
+    '" type="button" data-image-index="' + i + '" aria-label="نمایش تصویر ' + (i + 1) + '">' +
+    '<img src="' + esc(im.image_url) + '" alt="" loading="lazy" decoding="async"></button>').join('');
+  const colorTags = colors.length ? colors.map(v =>
+    '<div class="color-option' + (v.stock <= 0 ? ' unavailable' : '') + '">' +
+    '<span class="swatch" style="--swatch:' + esc(v.hex) + '"></span><span>' + esc(v.name) +
+    '</span><small>' + (v.stock > 0 ? v.stock.toLocaleString('fa-IR') + ' عدد موجود' : 'ناموجود') +
+    '</small></div>').join('') : '<p class="muted">رنگ فعالی برای سفارش آنلاین ثبت نشده است.</p>';
+  const colorText = colors.length ? colors.map(v => esc(v.name) +
+    (v.stock > 0 ? ' (' + v.stock.toLocaleString('fa-IR') + ' عدد موجود)' : ' (ناموجود)')).join('، ') : 'رنگ فعالی ثبت نشده است.';
   const url = SITE + '/product/' + p.id + '/';
-  const jsonLd = { '@context': 'https://schema.org', '@type': 'Product', name: plain(p.name), description, image: gallery.map(x => x.image_url).filter(Boolean), sku: String(p.id), brand: { '@type': 'Brand', name: 'KIF MARKET' }, offers: { '@type': 'Offer', url, priceCurrency: 'IRR', price: String(priceRial), availability, inventoryLevel: { '@type': 'QuantitativeValue', value: stockQuantity }, itemCondition: 'https://schema.org/NewCondition' } };
+  const purchaseUrl = SITE + '/?product=' + p.id;
+  const jsonLd = {
+    '@context':'https://schema.org','@type':'Product',name:plain(p.name),description,
+    image:gallery.map(x=>x.image_url).filter(Boolean),sku:String(p.id),
+    brand:{'@type':'Brand',name:'KIF MARKET'},
+    offers:{'@type':'Offer',url,priceCurrency:'IRR',price:String(priceRial),
+      availability,inventoryLevel:{'@type':'QuantitativeValue',value:stockQuantity},
+      itemCondition:'https://schema.org/NewCondition'}
+  };
   const jsonText = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
-  return '<!doctype html>\n<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f5efe5">' +
-    '<link rel="preconnect" href="https://vtderzmdfobjrgbzrwmm.supabase.co" crossorigin><link rel="dns-prefetch" href="//vtderzmdfobjrgbzrwmm.supabase.co">' +
-    '<title>' + name + ' | خرید از کیف مارکت</title><meta name="description" content="' + descriptionHtml.slice(0, 300) + '"><link rel="canonical" href="' + url + '">' +
-    '<meta name="product_id" content="' + esc(p.id) + '"><meta name="product_name" content="' + esc(plain(p.name)) + '"><meta name="product_price" content="' + price + '"><meta name="availability" content="' + (available ? 'instock' : 'outofstock') + '">' +
-    '<meta property="og:type" content="product"><meta property="og:site_name" content="KIF MARKET"><meta property="og:title" content="' + name + ' | کیف مارکت"><meta property="og:description" content="' + descriptionHtml.slice(0, 300) + '"><meta property="og:url" content="' + url + '">' +
-    (mainImage ? '<meta property="og:image" content="' + esc(mainImage) + '">' : '') + '<script type="application/ld+json">' + jsonText + '</script>' +
-    '<style>*{box-sizing:border-box}body{margin:0;background:#f7f2e9;color:#30251e;font-family:Tahoma,Arial,sans-serif;line-height:2}.wrap{max-width:980px;margin:36px auto;padding:24px}.card{background:#fffdf9;border:1px solid #e9dfd2;border-radius:22px;padding:24px}.brand{color:#79543c;font-weight:bold;letter-spacing:1px}.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:20px 0}.gallery img{width:100%;height:260px;object-fit:contain;background:#f1e6d6;border-radius:14px}.price{font-size:23px;font-weight:bold;color:#79543c}.dimension{display:inline-block;margin:0 0 8px 8px;padding:6px 12px;border:1px solid #e9dfd2;border-radius:12px;background:#fff;color:#79543c;font-size:13px}.muted{color:#8c7d70}.button{display:inline-block;background:linear-gradient(135deg,#947052,#563a2b);color:#fffaf1;text-decoration:none;padding:11px 22px;border-radius:12px;margin-top:18px}@media(max-width:600px){.wrap{margin:10px auto;padding:10px}.card{padding:16px}.gallery img{height:220px}}</style></head><body><main class="wrap"><article class="card">' +
-    '<a class="brand" href="' + SITE + '/">KIF MARKET</a><h1>' + name + '</h1><p>' + descriptionHtml + '</p>' +
-    (gallery.length ? '<div class="gallery">' + imageTags + '</div>' : '') +
-    (dimensions ? '<div class="dimensions-list"><strong>ابعاد محصول:</strong><div>' + dimensions + '</div></div>' : '') +
-    '<p class="price">' + price.toLocaleString('fa-IR') + ' تومان</p><p><strong>وضعیت:</strong> ' + stockLabel + (available ? ' · موجودی کل: ' + stockQuantity.toLocaleString('fa-IR') + ' عدد' : '') + '</p><p><strong>موجودی رنگ‌ها:</strong> ' + colorText + '</p>' +
-    '<p class="muted">هزینه ارسال به‌صورت پس‌کرایه دریافت می‌شود.</p><a class="button" href="' + SITE + '/?product=' + p.id + '">مشاهده و سفارش در فروشگاه</a></article></main></body></html>\n';
+  const firstImage = gallery[0] ? esc(gallery[0].image_url) : '';
+  return '<!doctype html>\n<html lang="fa" dir="rtl"><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f5efe5">' +
+    '<link rel="preconnect" href="https://vtderzmdfobjrgbzrwmm.supabase.co" crossorigin>' +
+    '<link rel="dns-prefetch" href="//vtderzmdfobjrgbzrwmm.supabase.co">' +
+    '<title>' + name + ' | خرید از کیف مارکت</title><meta name="description" content="' + descriptionHtml.slice(0,300) + '">' +
+    '<link rel="canonical" href="' + url + '"><meta name="product_id" content="' + esc(p.id) + '">' +
+    '<meta property="og:type" content="product"><meta property="og:site_name" content="KIF MARKET">' +
+    '<meta property="og:title" content="' + name + ' | کیف مارکت"><meta property="og:description" content="' + descriptionHtml.slice(0,300) + '">' +
+    '<meta property="og:url" content="' + url + '">' + (firstImage ? '<meta property="og:image" content="' + firstImage + '">' : '') +
+    '<script type="application/ld+json">' + jsonText + '</script>' +
+    '<style>' +
+    '*{box-sizing:border-box}body{margin:0;background:#f7f2e9;color:#33271f;font-family:Vazirmatn,Tahoma,Arial,sans-serif;line-height:1.9}' +
+    'a{color:inherit}.site-head{background:#fffdf9;border-bottom:1px solid #eadfce}.head-inner{max-width:1180px;margin:auto;padding:16px 22px;display:flex;align-items:center;justify-content:space-between;gap:14px}' +
+    '.brand{font-weight:900;letter-spacing:1.5px;color:#705039;text-decoration:none;font-size:19px}.head-link{font-size:13px;text-decoration:none;color:#71543d}' +
+    '.wrap{max-width:1180px;margin:26px auto;padding:0 20px}.crumb{font-size:12px;color:#948577;margin:0 0 16px}.crumb a{text-decoration:none}' +
+    '.product-layout{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(320px,.92fr);gap:26px;align-items:start}' +
+    '.gallery-card,.info-card,.details-card{background:#fffdf9;border:1px solid #e9dfd2;border-radius:20px;box-shadow:0 8px 26px #49311a08}' +
+    '.gallery-card{padding:14px;position:sticky;top:16px}.main-image-wrap{height:510px;background:#f4ecdf;border-radius:15px;display:grid;place-items:center;overflow:hidden}' +
+    '.main-image{width:100%;height:100%;object-fit:contain;display:block}.thumbs{display:flex;gap:9px;overflow-x:auto;padding:12px 2px 3px;scrollbar-width:thin}' +
+    '.thumb{flex:0 0 76px;width:76px;height:76px;border:1px solid #e5d8c6;border-radius:11px;padding:3px;background:#fff;cursor:pointer;overflow:hidden}.thumb.active{border:2px solid #a47c4d}' +
+    '.thumb img{width:100%;height:100%;object-fit:cover;border-radius:7px}.info-card{padding:25px}.eyebrow{font-size:11px;letter-spacing:2px;color:#a27c4f;font-weight:800}' +
+    'h1{font-size:27px;line-height:1.7;margin:8px 0 12px;color:#30251e}.description{font-size:14px;color:#76685c;line-height:2.1;margin:0 0 20px}' +
+    '.price{font-size:27px;font-weight:900;color:#6d4b32;margin:14px 0 4px}.stock{font-size:12px;color:' + (available ? '#3d8658' : '#b14d43') + ';margin:0 0 17px}' +
+    '.section-label{font-size:14px;font-weight:800;margin:20px 0 10px}.colors{display:flex;flex-wrap:wrap;gap:8px}.color-option{display:flex;align-items:center;gap:7px;border:1px solid #e9dfd2;background:#fff;padding:8px 10px;border-radius:12px;font-size:12px}' +
+    '.color-option small{color:#8e8072;font-size:10px}.color-option.unavailable{opacity:.55}.swatch{width:17px;height:17px;border-radius:50%;border:1px solid #d5c9b9;background:var(--swatch);flex:none}' +
+    '.dimensions{display:flex;gap:9px;flex-wrap:wrap}.dimension{min-width:100px;padding:10px 12px;border:1px solid #eadfce;background:#faf5ed;border-radius:12px;display:flex;flex-direction:column;gap:2px}.dimension span{font-size:11px;color:#887968}.dimension strong{font-size:13px;color:#694a32}' +
+    '.buy{display:block;width:100%;text-align:center;text-decoration:none;background:linear-gradient(135deg,#987552,#65462f);color:#fffaf1;border:0;border-radius:13px;padding:13px 18px;font-weight:800;margin-top:22px;box-shadow:0 6px 16px #684a3026}' +
+    '.buy.disabled{background:#b9afa3;box-shadow:none;pointer-events:none}.shipping-note{font-size:11px;color:#8a7b6d;text-align:center;margin:10px 0 0}' +
+    '.details-card{margin-top:20px;padding:22px}.details-card h2{font-size:16px;margin:0 0 10px}.service-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.service{padding:12px 9px;border-radius:12px;background:#faf5ed;text-align:center;font-size:12px;color:#70543d}.service b{display:block;font-size:13px;margin-bottom:3px}' +
+    '.muted{color:#8a7b6d;font-size:12px}.footer{max-width:1180px;margin:24px auto;padding:16px 20px;color:#938577;font-size:11px;text-align:center}' +
+    '@media(max-width:760px){.head-inner{padding:12px 15px}.wrap{margin:15px auto;padding:0 12px}.product-layout{grid-template-columns:1fr;gap:13px}.gallery-card{position:static;padding:9px}.main-image-wrap{height:min(88vw,430px)}.thumb{flex-basis:65px;width:65px;height:65px}.info-card{padding:18px}h1{font-size:22px}.price{font-size:24px}.details-card{padding:17px}.service-row{gap:6px}.service{font-size:10px;padding:10px 5px}.buy{position:sticky;bottom:10px;z-index:5;box-shadow:0 5px 22px #3e2a1c35}}' +
+    '</style></head><body><header class="site-head"><div class="head-inner"><a class="brand" href="' + SITE + '/">KIF MARKET</a><a class="head-link" href="' + SITE + '/">بازگشت به فروشگاه ←</a></div></header>' +
+    '<main class="wrap"><p class="crumb"><a href="' + SITE + '/">خانه</a> / کیف زنانه / ' + name + '</p>' +
+    '<div class="product-layout"><section class="gallery-card" aria-label="تصاویر محصول">' +
+    '<div class="main-image-wrap">' + (firstImage ? '<img class="main-image" id="mainProductImage" src="' + firstImage + '" alt="' + name + '" fetchpriority="high" decoding="async">' : '<span class="muted">تصویری برای این محصول ثبت نشده است.</span>') + '</div>' +
+    (imageTags ? '<div class="thumbs" id="productThumbs">' + imageTags + '</div>' : '') +
+    '</section><section class="info-card"><span class="eyebrow">KIF MARKET · COLLECTION</span><h1>' + name + '</h1>' +
+    '<p class="description">' + descriptionHtml + '</p><div class="price">' + price.toLocaleString('fa-IR') + ' تومان</div>' +
+    '<p class="stock">' + (available ? '✓ موجود در فروشگاه · ' + stockQuantity.toLocaleString('fa-IR') + ' عدد' : 'در حال حاضر ناموجود') + '</p>' +
+    '<div class="section-label">رنگ‌بندی و موجودی</div><div class="colors">' + colorTags + '</div>' +
+    (dimensions ? '<div class="section-label">ابعاد محصول</div><div class="dimensions">' + dimensions + '</div>' : '') +
+    '<a class="buy' + (available ? '' : ' disabled') + '" href="' + purchaseUrl + '">' + (available ? 'انتخاب رنگ و افزودن به سبد خرید' : 'فعلاً ناموجود') + '</a>' +
+    '<p class="shipping-note">هزینه ارسال به‌صورت پس‌کرایه دریافت می‌شود.</p></section></div>' +
+    '<section class="details-card"><h2>خرید مطمئن از کیف مارکت</h2><div class="service-row">' +
+    '<div class="service"><b>✓ اصالت کالا</b>تضمین اصالت محصول</div><div class="service"><b>ارسال</b>ارسال با پس‌کرایه</div><div class="service"><b>پشتیبانی</b>پاسخ‌گویی به مشتریان</div>' +
+    '</div><p class="muted">کد محصول: ' + esc(p.id) + ' · رنگ‌های قابل سفارش: ' + colorText + '</p></section></main>' +
+    '<footer class="footer">KIF MARKET · انتخابی اقتصادی و شیک برای هر روز</footer>' +
+    '<script>document.querySelectorAll("[data-image-index]").forEach(function(button){button.addEventListener("click",function(){var image=document.getElementById("mainProductImage");var thumb=button.querySelector("img");if(!image||!thumb)return;image.src=thumb.src;document.querySelectorAll(".thumb").forEach(function(item){item.classList.remove("active")});button.classList.add("active")})});</script>' +
+    '</body></html>\n';
 }
-
 const products = await api('products', { select: 'id,name,description,price,stock,image_url,category_id,is_active,created_at,length_cm,width_cm,height_cm', is_active: 'eq.true', order: 'id.asc', limit: '500' });
 const activeProducts = products.filter(p => p.is_active && Number(p.price) > 0);
 if (!activeProducts.length) throw new Error('هیچ محصول فعالی برای ساخت صفحات پیدا نشد؛ برای جلوگیری از پاک شدن sitemap عملیات متوقف شد.');
 const ids = activeProducts.map(p => p.id).join(',');
 const [images, variants] = await Promise.all([
   api('product_images', { select: 'id,product_id,image_url,sort_order,is_primary', product_id: 'in.(' + ids + ')', order: 'product_id.asc, is_primary.desc, sort_order.asc' }),
-  api('product_variants', { select: 'id,product_id,stock,is_active,colors(name,is_active)', product_id: 'in.(' + ids + ')', is_active: 'eq.true' })
+  api('product_variants', { select: 'id,product_id,stock,is_active,colors(name,is_active,hex_code)', product_id: 'in.(' + ids + ')', is_active: 'eq.true' })
 ]);
 const outputRoot = 'product';
 await fs.mkdir(outputRoot, { recursive: true });

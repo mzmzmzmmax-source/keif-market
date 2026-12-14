@@ -838,6 +838,107 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
 
     .filter-tools{display:flex;align-items:center;gap:10px;margin:12px 0 8px}.filter-toggle,.filter-reset{border:1px solid #d9c6a8;border-radius:11px;padding:9px 13px;background:#f5ecdf;color:var(--brown);font:inherit;font-size:12px;font-weight:700;cursor:pointer}.filter-toggle{display:inline-flex;align-items:center;gap:8px}.filter-count{min-width:20px;padding:2px 6px;border-radius:20px;background:#75543c;color:white;text-align:center;font-size:10px}.filter-chevron{transition:transform .2s}.filter-toggle[aria-expanded="true"] .filter-chevron{transform:rotate(180deg)}.filter-reset{background:transparent;font-weight:500}.product-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;align-items:end;gap:12px;padding:15px;margin:0 0 18px;border:1px solid #e6d9c6;border-radius:14px;background:#fbf7f0}.product-filters[hidden]{display:none}.filter-field{display:grid;gap:6px;min-width:0}.filter-field label,.filter-stock{color:var(--brown);font-size:11px;font-weight:700}.filter-field input,.filter-field select{width:100%;min-width:0;box-sizing:border-box;border:1px solid #dfd0ba;border-radius:9px;padding:9px 10px;background:#fff;color:var(--ink);font:inherit;font-size:12px}.filter-stock{display:flex;align-items:center;gap:7px;white-space:nowrap;padding:10px 0}.filter-stock input{accent-color:#76563d;width:16px;height:16px}.filter-hint{grid-column:1/-1;margin:0;color:var(--muted);font-size:10px}@media(max-width:600px){.product-filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px}.filter-stock,.filter-hint{grid-column:1/-1}.filter-stock{padding:3px 0}.filter-hint{line-height:1.8}.filter-toggle,.filter-reset{padding:8px 11px}}
 
+    .service-highlights {
+      margin: 46px 0 34px;
+      padding: 25px 22px;
+      border: 1px solid #e3d3bb;
+      border-radius: 22px;
+      background: linear-gradient(135deg, #f3eadc, #eee2d1);
+      box-shadow: 0 8px 24px #4b35200a;
+    }
+
+    .service-highlights-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .service-highlight {
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 13px;
+      padding: 15px 12px;
+      border: 1px solid #dfcdb1;
+      border-radius: 16px;
+      background: #fffdf9c9;
+      color: var(--ink);
+      text-decoration: none;
+      transition: transform .2s ease, border-color .2s ease, background .2s ease;
+    }
+
+    .service-highlight:hover {
+      transform: translateY(-2px);
+      border-color: var(--gold);
+      background: #fffdf9;
+    }
+
+    .service-highlight-icon {
+      flex: 0 0 48px;
+      width: 48px;
+      height: 48px;
+      display: grid;
+      place-items: center;
+      border: 1px solid #d8c29f;
+      border-radius: 15px;
+      background: linear-gradient(145deg, #f4eadb, #e8d7bd);
+      color: var(--brown);
+    }
+
+    .service-highlight-icon svg {
+      width: 26px;
+      height: 26px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .service-highlight-copy {
+      min-width: 0;
+      text-align: right;
+    }
+
+    .service-highlight-copy strong {
+      display: block;
+      margin-bottom: 3px;
+      color: var(--brown-dark);
+      font-size: 13px;
+    }
+
+    .service-highlight-copy small {
+      display: block;
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.9;
+    }
+
+    @media (max-width: 700px) {
+      .service-highlights {
+        margin: 34px 0 28px;
+        padding: 14px;
+        border-radius: 18px;
+      }
+
+      .service-highlights-grid {
+        grid-template-columns: 1fr;
+        gap: 9px;
+      }
+
+      .service-highlight {
+        justify-content: flex-start;
+        padding: 11px 12px;
+      }
+
+      .service-highlight-icon {
+        flex-basis: 43px;
+        width: 43px;
+        height: 43px;
+      }
+    }
+
     .about {  
       margin: 55px 0;  
       background: linear-gradient(135deg, #eee2d2, #e6d6c3);  
@@ -1630,6 +1731,40 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
 </section>
 
 <section class="category-showcases" id="categoryShowcases" aria-label="محصولات دسته‌بندی‌ها"></section>
+
+<section class="service-highlights" aria-label="خدمات و تعهدات کیف مارکت">
+  <div class="service-highlights-grid">
+    <a class="service-highlight" href="returns.html">
+      <span class="service-highlight-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 3 19 6v5c0 4.5-2.8 8-7 10-4.2-2-7-5.5-7-10V6l7-3Z"/><path d="m8.5 12 2.2 2.2 4.8-4.8"/></svg>
+      </span>
+      <span class="service-highlight-copy">
+        <strong>سلامت و تطابق سفارش</strong>
+        <small>پیگیری کالای معیوب یا مغایر با سفارش</small>
+      </span>
+    </a>
+
+    <a class="service-highlight" href="shipping.html">
+      <span class="service-highlight-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M3 7h11v11H3z"/><path d="M14 11h4l3 3v4h-7z"/><circle cx="7.5" cy="18" r="1.8"/><circle cx="18" cy="18" r="1.8"/><path d="M6 10h5M6 13h3"/></svg>
+      </span>
+      <span class="service-highlight-copy">
+        <strong>ارسال با پست</strong>
+        <small>ارسال معمول با امکان پرداخت کرایه در مقصد</small>
+      </span>
+    </a>
+
+    <a class="service-highlight" href="returns.html">
+      <span class="service-highlight-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M4 7v5h5"/><path d="M5 12a7.5 7.5 0 1 0 2-5.1L4 12"/><path d="M12 8v4l2.5 1.5"/></svg>
+      </span>
+      <span class="service-highlight-copy">
+        <strong>بازگشت کالا</strong>
+        <small>امکان انصراف و بازگشت طبق شرایط قانونی</small>
+      </span>
+    </a>
+  </div>
+</section>
 
 <section class="about" id="about">  
   <div>  

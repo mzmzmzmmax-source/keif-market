@@ -838,6 +838,45 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
 
     .filter-tools{display:flex;align-items:center;gap:10px;margin:12px 0 8px}.filter-toggle,.filter-reset{border:1px solid #d9c6a8;border-radius:11px;padding:9px 13px;background:#f5ecdf;color:var(--brown);font:inherit;font-size:12px;font-weight:700;cursor:pointer}.filter-toggle{display:inline-flex;align-items:center;gap:8px}.filter-count{min-width:20px;padding:2px 6px;border-radius:20px;background:#75543c;color:white;text-align:center;font-size:10px}.filter-chevron{transition:transform .2s}.filter-toggle[aria-expanded="true"] .filter-chevron{transform:rotate(180deg)}.filter-reset{background:transparent;font-weight:500}.product-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;align-items:end;gap:12px;padding:15px;margin:0 0 18px;border:1px solid #e6d9c6;border-radius:14px;background:#fbf7f0}.product-filters[hidden]{display:none}.filter-field{display:grid;gap:6px;min-width:0}.filter-field label,.filter-stock{color:var(--brown);font-size:11px;font-weight:700}.filter-field input,.filter-field select{width:100%;min-width:0;box-sizing:border-box;border:1px solid #dfd0ba;border-radius:9px;padding:9px 10px;background:#fff;color:var(--ink);font:inherit;font-size:12px}.filter-stock{display:flex;align-items:center;gap:7px;white-space:nowrap;padding:10px 0}.filter-stock input{accent-color:#76563d;width:16px;height:16px}.filter-hint{grid-column:1/-1;margin:0;color:var(--muted);font-size:10px}@media(max-width:600px){.product-filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px}.filter-stock,.filter-hint{grid-column:1/-1}.filter-stock{padding:3px 0}.filter-hint{line-height:1.8}.filter-toggle,.filter-reset{padding:8px 11px}}
 
+    .story-highlights {
+      margin: 22px 0 30px;
+      padding: 18px 18px 15px;
+      border: 1px solid #e8dcc9;
+      border-radius: 20px;
+      background: linear-gradient(135deg,#fffdf9,#f7f0e5);
+      box-shadow: 0 7px 22px #4b35200a;
+    }
+    .story-highlights[hidden]{display:none}
+    .story-highlights-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px}
+    .story-highlights-head h2{margin:0;color:var(--brown-dark);font-size:15px}
+    .story-highlights-head small{color:var(--muted);font-size:10px}
+    .story-highlights-list{display:flex;gap:17px;overflow-x:auto;padding:2px 2px 7px;scrollbar-width:thin;scroll-snap-type:x mandatory}
+    .story-highlight{flex:0 0 82px;width:82px;display:flex;flex-direction:column;align-items:center;gap:7px;padding:0;border:0;background:transparent;color:var(--ink);font:inherit;cursor:pointer;scroll-snap-align:start}
+    .story-highlight-cover{width:72px;height:72px;border-radius:50%;padding:3px;border:2px solid #c49a55;background:linear-gradient(145deg,#f3e5ce,#fffdf9);display:grid;place-items:center;overflow:hidden}
+    .story-highlight-cover img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+    .story-highlight-cover span{width:100%;height:100%;border-radius:50%;display:grid;place-items:center;background:#eee2d1;color:#75543c;font-size:25px}
+    .story-highlight-title{max-width:82px;font-size:11px;line-height:1.7;text-align:center;overflow-wrap:anywhere}
+    .story-viewer{position:fixed;inset:0;z-index:250;background:#201812eF;display:none;align-items:center;justify-content:center;padding:18px}
+    .story-viewer.show{display:flex}
+    .story-viewer-dialog{width:min(420px,100%);height:min(760px,92vh);min-height:320px;position:relative;display:flex;flex-direction:column;overflow:hidden;border:1px solid #c49a55;border-radius:22px;background:#1f1a16;box-shadow:0 20px 70px #0008}
+    .story-viewer-top{position:absolute;z-index:3;top:0;right:0;left:0;padding:14px 14px 12px;background:linear-gradient(#0009,transparent);color:white}
+    .story-progress{display:flex;gap:4px;margin-bottom:12px}
+    .story-progress span{height:3px;flex:1;border-radius:4px;background:#ffffff65}
+    .story-progress span.active{background:#fff}
+    .story-viewer-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .story-viewer-title{font-size:13px;font-weight:700;text-shadow:0 1px 5px #000}
+    .story-viewer-close{border:1px solid #ffffff80;border-radius:50%;width:34px;height:34px;background:#0005;color:#fff;font-size:20px;cursor:pointer}
+    .story-viewer-media{width:100%;height:100%;display:grid;place-items:center;overflow:hidden}
+    .story-viewer-media img,.story-viewer-media video{width:100%;height:100%;object-fit:contain;background:#171310}
+    .story-viewer-nav{position:absolute;z-index:2;top:50%;transform:translateY(-50%);width:38px;height:52px;border:1px solid #ffffff70;border-radius:12px;background:#0005;color:white;font-size:27px;cursor:pointer}
+    .story-viewer-prev{right:10px}.story-viewer-next{left:10px}
+    @media(max-width:600px){
+      .story-highlights{margin:17px 0 24px;padding:14px 12px;border-radius:17px}
+      .story-highlights-list{gap:13px}
+      .story-viewer{padding:0}
+      .story-viewer-dialog{width:100%;height:100%;max-height:100%;border-radius:0;border:0}
+    }
+
     .service-highlights {
       margin: 46px 0 34px;
       padding: 25px 22px;
@@ -1673,11 +1712,19 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
     </button>
     <div class="hero-tag" id="heroProductTag">نگاهی به انتخاب‌های کیف مارکت</div>
   </div>  
-</section>  
+</section>
 
-<section>  
-  <div class="sectionhead">  
-    <div>  
+<section class="story-highlights" id="storyHighlights" aria-label="استوری‌های کیف مارکت" hidden>
+  <div class="story-highlights-head">
+    <h2>از دنیای کیف مارکت</h2>
+    <small>برای تماشای عکس‌ها و ویدئوها انتخاب کن</small>
+  </div>
+  <div class="story-highlights-list" id="storyHighlightsList"></div>
+</section>
+
+<section>
+  <div class="sectionhead">
+    <div>
       <h2>دسته‌بندی‌ها</h2>  
       <p>برای هر موقعیت، یک انتخاب مناسب</p>  
     </div>  
@@ -1805,6 +1852,21 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
     <span>طراحی‌شده با سلیقه کلاسیک</span>  
   </footer>
 
+  <div class="story-viewer" id="storyViewer" role="dialog" aria-modal="true" aria-label="نمایش استوری">
+    <section class="story-viewer-dialog">
+      <div class="story-viewer-top">
+        <div class="story-progress" id="storyProgress"></div>
+        <div class="story-viewer-head">
+          <span class="story-viewer-title" id="storyViewerTitle"></span>
+          <button type="button" class="story-viewer-close" id="storyViewerClose" aria-label="بستن استوری">×</button>
+        </div>
+      </div>
+      <div class="story-viewer-media" id="storyViewerMedia"></div>
+      <button type="button" class="story-viewer-nav story-viewer-prev" id="storyViewerPrev" aria-label="رسانه قبلی">‹</button>
+      <button type="button" class="story-viewer-nav story-viewer-next" id="storyViewerNext" aria-label="رسانه بعدی">›</button>
+    </section>
+  </div>
+
   <div class="detail-overlay" id="detailOverlay" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
     <section class="detail-dialog">
       <div class="detail-head">
@@ -1895,6 +1957,9 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
     let variants = [];
     let productImages = [];
     let homeSliderItems = [];
+    let storeStoryHighlights = [];
+    let activeStoryIndex = 0;
+    let activeStoryMediaIndex = 0;
     let homeSliderIndex = 0;
     let homeSliderTimer = null;
     let selectedGalleryImages = [];
@@ -2221,6 +2286,141 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
       renderHomeSlider();
       restartHomeSliderTimer();
     }
+
+    function storyMediaUrl(path) {
+      return dbStoryClient.storage.from('story-media').getPublicUrl(path).data.publicUrl;
+    }
+
+    let dbStoryClient = null;
+
+    async function loadStoreStories(db) {
+      dbStoryClient = db;
+      const section = document.getElementById('storyHighlights');
+      const list = document.getElementById('storyHighlightsList');
+      if (!section || !list) return;
+      try {
+        const {data,error} = await db
+          .from('store_story_highlights')
+          .select('id,title,cover_path,sort_order,store_story_items(id,media_type,media_path,sort_order)')
+          .eq('is_active',true)
+          .order('sort_order',{ascending:true})
+          .order('id',{ascending:true});
+        if (error) throw error;
+        storeStoryHighlights = (data || [])
+          .map(story => ({
+            ...story,
+            store_story_items: (story.store_story_items || [])
+              .sort((a,b) => Number(a.sort_order)-Number(b.sort_order) || Number(a.id)-Number(b.id))
+          }))
+          .filter(story => story.store_story_items.length > 0);
+        if (!storeStoryHighlights.length) {
+          section.hidden = true;
+          list.innerHTML = '';
+          return;
+        }
+        list.innerHTML = storeStoryHighlights.map((story,index) => {
+          const firstImage = story.store_story_items.find(item => item.media_type === 'image');
+          const coverPath = story.cover_path || firstImage?.media_path;
+          const cover = coverPath
+            ? '<img src="' + esc(storyMediaUrl(coverPath)) + '" alt="" loading="lazy">'
+            : '<span aria-hidden="true">▶</span>';
+          return `
+            <button type="button" class="story-highlight" data-story-index="${index}" aria-label="مشاهده استوری ${esc(story.title)}">
+              <span class="story-highlight-cover">${cover}</span>
+              <span class="story-highlight-title">${esc(story.title)}</span>
+            </button>`;
+        }).join('');
+        section.hidden = false;
+        list.querySelectorAll('[data-story-index]').forEach(button => {
+          button.addEventListener('click',() => openStoreStory(Number(button.dataset.storyIndex)));
+        });
+      } catch(error) {
+        console.warn('دریافت استوری‌های فروشگاه انجام نشد:',error);
+        section.hidden = true;
+      }
+    }
+
+    function openStoreStory(index) {
+      if (!storeStoryHighlights[index]) return;
+      activeStoryIndex = index;
+      activeStoryMediaIndex = 0;
+      document.getElementById('storyViewer').classList.add('show');
+      document.body.style.overflow = 'hidden';
+      renderStoreStoryFrame();
+    }
+
+    function closeStoreStory() {
+      const viewer = document.getElementById('storyViewer');
+      const video = viewer.querySelector('video');
+      if (video) video.pause();
+      viewer.classList.remove('show');
+      document.body.style.overflow = '';
+    }
+
+    function moveStoreStoryMedia(direction) {
+      const story = storeStoryHighlights[activeStoryIndex];
+      if (!story) return;
+      const next = activeStoryMediaIndex + direction;
+      if (next < 0) {
+        if (activeStoryIndex > 0) {
+          activeStoryIndex--;
+          activeStoryMediaIndex = storeStoryHighlights[activeStoryIndex].store_story_items.length - 1;
+        }
+      } else if (next >= story.store_story_items.length) {
+        if (activeStoryIndex < storeStoryHighlights.length - 1) {
+          activeStoryIndex++;
+          activeStoryMediaIndex = 0;
+        } else {
+          closeStoreStory();
+          return;
+        }
+      } else {
+        activeStoryMediaIndex = next;
+      }
+      renderStoreStoryFrame();
+    }
+
+    function renderStoreStoryFrame() {
+      const story = storeStoryHighlights[activeStoryIndex];
+      if (!story) return;
+      const item = story.store_story_items[activeStoryMediaIndex];
+      const media = document.getElementById('storyViewerMedia');
+      const progress = document.getElementById('storyProgress');
+      document.getElementById('storyViewerTitle').textContent = story.title;
+      progress.innerHTML = story.store_story_items.map((_,i) =>
+        '<span class="' + (i === activeStoryMediaIndex ? 'active' : '') + '"></span>'
+      ).join('');
+      const url = storyMediaUrl(item.media_path);
+      media.innerHTML = item.media_type === 'video'
+        ? '<video src="' + esc(url) + '" controls autoplay muted playsinline preload="metadata"></video>'
+        : '<img src="' + esc(url) + '" alt="' + esc(story.title) + '">';
+      document.getElementById('storyViewerPrev').style.display =
+        activeStoryIndex === 0 && activeStoryMediaIndex === 0 ? 'none' : '';
+      document.getElementById('storyViewerNext').style.display = '';
+    }
+
+    document.getElementById('storyViewerClose').addEventListener('click',closeStoreStory);
+    document.getElementById('storyViewerPrev').addEventListener('click',() => moveStoreStoryMedia(-1));
+    document.getElementById('storyViewerNext').addEventListener('click',() => moveStoreStoryMedia(1));
+    document.getElementById('storyViewer').addEventListener('click',event => {
+      if (event.target.id === 'storyViewer') closeStoreStory();
+    });
+    document.addEventListener('keydown',event => {
+      if (!document.getElementById('storyViewer').classList.contains('show')) return;
+      if (event.key === 'Escape') closeStoreStory();
+      if (event.key === 'ArrowLeft') moveStoreStoryMedia(1);
+      if (event.key === 'ArrowRight') moveStoreStoryMedia(-1);
+    });
+    let storyTouchStartX = null;
+    document.getElementById('storyViewerMedia').addEventListener('touchstart',event => {
+      storyTouchStartX = event.changedTouches[0]?.clientX ?? null;
+    },{passive:true});
+    document.getElementById('storyViewerMedia').addEventListener('touchend',event => {
+      if (storyTouchStartX === null) return;
+      const delta = event.changedTouches[0].clientX - storyTouchStartX;
+      if (Math.abs(delta) > 45) moveStoreStoryMedia(delta < 0 ? 1 : -1);
+      storyTouchStartX = null;
+    },{passive:true});
 
     function renderCategoryShowcases() {
       const container = document.getElementById('categoryShowcases');
@@ -2685,6 +2885,8 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
           console.warn('دریافت تصاویر محصولات انجام نشد:',
             imageState.status === 'rejected' ? imageState.reason : imageState.value.error);
         }
+
+        await loadStoreStories(db);
 
         try {
           await loadHomeSlider(db);

@@ -204,6 +204,38 @@ textarea{min-height:90px;resize:vertical}
   box-shadow:var(--shadow);
 }
 .panel.active{display:block}
+.story-manager{padding:15px;border:1px solid var(--border);border-radius:14px;background:#fffaf1;margin-bottom:18px}
+.story-manager h3{margin:0 0 12px;font-size:15px}
+.story-create-grid{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end}
+.story-create-grid .form-group{margin:0}
+.story-create-grid input[type=file],.story-upload input[type=file]{padding:8px;background:#fff}
+.story-note{font-size:12px;color:var(--muted);margin:8px 0 15px}
+.story-list{display:grid;gap:14px}
+.story-card{border:1px solid var(--border);border-radius:14px;padding:13px;background:#fff}
+.story-card-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.story-cover{width:64px;height:64px;border-radius:50%;object-fit:cover;border:3px solid var(--gold-light);background:#f1e6d6;flex:none}
+.story-card-title{font-weight:bold;font-size:14px}
+.story-card-meta{font-size:11px;color:var(--muted)}
+.story-card-settings{display:grid;grid-template-columns:1fr 110px 130px;gap:9px;align-items:end}
+.story-card-settings label,.story-upload label{display:block;font-size:11px;color:var(--muted);margin-bottom:4px}
+.story-card-settings input,.story-card-settings select{padding:8px;min-width:0}
+.story-upload{margin-top:12px;padding:12px;border:1px dashed var(--gold-light);border-radius:11px;background:#fffcf6}
+.story-upload-row{display:grid;grid-template-columns:1fr auto;gap:9px;align-items:end}
+.story-media-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:9px;margin-top:12px}
+.story-media-item{border:1px solid var(--border);border-radius:10px;padding:8px;min-width:0}
+.story-media-preview{height:100px;border-radius:7px;background:#f4eadb;display:grid;place-items:center;overflow:hidden;color:var(--brown);font-size:28px}
+.story-media-preview img,.story-media-preview video{width:100%;height:100%;object-fit:cover}
+.story-media-name{font-size:10px;overflow-wrap:anywhere;margin:6px 0}
+.story-media-actions{display:flex;gap:5px;align-items:center}
+.story-media-actions input{min-width:0;padding:6px}
+.story-media-actions .btn{padding:6px 8px;font-size:10px}
+@media(max-width:680px){
+ .story-create-grid,.story-card-settings{grid-template-columns:1fr}
+ .story-create-grid .btn{width:100%}
+ .story-upload-row{grid-template-columns:1fr}
+ .story-upload-row .btn{width:100%}
+ .story-media-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 .slider-help{margin:-7px 0 17px;color:var(--muted);font-size:13px}
 .slider-add-box{padding:15px;border:1px solid var(--border);border-radius:14px;background:#fffaf1;margin-bottom:18px}
 .slider-add-box h3{margin:0 0 12px;font-size:15px}
@@ -549,6 +581,7 @@ tr:hover td{background:#fffaf1}
       <button class="tab-btn" data-tab="products">محصولات</button>
       <button class="tab-btn" data-tab="categories">دسته‌بندی‌ها</button>
       <button class="tab-btn" data-tab="slider">اسلایدر صفحه اصلی</button>
+      <button class="tab-btn" data-tab="stories">استوری‌های سایت</button>
     </div>
 
     <section id="panel-orders" class="panel active">
@@ -628,6 +661,32 @@ tr:hover td{background:#fffaf1}
       <div id="slider-loading" class="loading">در حال دریافت اسلایدر...</div>
       <div id="slider-empty" class="empty-state" style="display:none">هنوز محصولی به اسلایدر اضافه نشده است.</div>
       <div id="slider-items-list" class="slider-items-grid"></div>
+    </section>
+
+    <section id="panel-stories" class="panel">
+      <div class="panel-header">
+        <h2>مدیریت استوری‌های کیف مارکت</h2>
+        <button type="button" class="btn btn-outline btn-sm" id="stories-refresh">به‌روزرسانی</button>
+      </div>
+      <p class="story-note">هر عنوان یک دایره استوری در صفحه اصلی می‌سازد. داخل هر عنوان می‌توانی چند عکس و ویدئو قرار بدهی. فرمت‌ها: JPG، PNG، WEBP، MP4 و WEBM؛ سقف هر فایل ۵۰ مگابایت است.</p>
+      <div id="stories-alert" class="alert"></div>
+      <section class="story-manager">
+        <h3>ساخت استوری جدید</h3>
+        <div class="story-create-grid">
+          <div class="form-group">
+            <label for="story-new-title">عنوان استوری</label>
+            <input id="story-new-title" maxlength="60" placeholder="مثلاً محصولات جدید">
+          </div>
+          <div class="form-group">
+            <label for="story-new-cover">تصویر کاور (اختیاری)</label>
+            <input type="file" id="story-new-cover" accept="image/jpeg,image/png,image/webp">
+          </div>
+          <button type="button" class="btn btn-primary" id="story-create-btn">ساخت استوری</button>
+        </div>
+      </section>
+      <div id="stories-loading" class="loading">در حال دریافت استوری‌ها...</div>
+      <div id="stories-empty" class="empty-state" style="display:none">هنوز استوری‌ای نساخته‌ای.</div>
+      <div id="stories-list" class="story-list"></div>
     </section>
   </main>
 </div>
@@ -896,6 +955,7 @@ function showDashboard(){
   loadProducts();
   loadOrders();
   loadHomeSlider();
+  loadStoreStories();
 }
 
 async function checkSession(){
@@ -1062,6 +1122,7 @@ document.querySelectorAll(".tab-btn").forEach(btn=>{
     if(btn.dataset.tab==="products")loadProducts();
     if(btn.dataset.tab==="categories")loadCategories();
     if(btn.dataset.tab==="slider")loadHomeSlider();
+    if(btn.dataset.tab==="stories")loadStoreStories();
   });
 });
 
@@ -1748,6 +1809,249 @@ document.getElementById("category-form").addEventListener("submit",async e=>{
     setButtonLoading(btn,false);
   }
 });
+
+/* STORE STORIES */
+
+const STORY_BUCKET = "story-media";
+const STORY_MAX_BYTES = 50 * 1024 * 1024;
+let storeStoriesBusy = false;
+let storeStoriesCache = [];
+
+function storyPublicUrl(path){
+  if(!path)return "";
+  return sb.storage.from(STORY_BUCKET).getPublicUrl(path).data.publicUrl;
+}
+
+function validateStoryFile(file){
+  if(!file)return "فایلی انتخاب نشده است.";
+  const allowed = ["image/jpeg","image/png","image/webp","video/mp4","video/webm"];
+  if(!allowed.includes(file.type))return "فرمت فایل پشتیبانی نمی‌شود. از JPG، PNG، WEBP، MP4 یا WEBM استفاده کن.";
+  if(file.size > STORY_MAX_BYTES)return "حجم هر فایل نباید بیشتر از ۵۰ مگابایت باشد.";
+  return "";
+}
+
+function storyExtension(file){
+  const map={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","video/mp4":"mp4","video/webm":"webm"};
+  return map[file.type] || "bin";
+}
+
+async function uploadStoryFile(file,highlightId,kind){
+  const validation=validateStoryFile(file);
+  if(validation)throw new Error(validation);
+  const path=Number(highlightId)+"/"+kind+"-"+crypto.randomUUID()+"."+storyExtension(file);
+  const {error}=await sb.storage.from(STORY_BUCKET).upload(path,file,{
+    cacheControl:"3600",contentType:file.type,upsert:false
+  });
+  if(error)throw error;
+  return path;
+}
+
+async function loadStoreStories(){
+  if(storeStoriesBusy)return;
+  storeStoriesBusy=true;
+  const loading=document.getElementById("stories-loading");
+  const list=document.getElementById("stories-list");
+  const empty=document.getElementById("stories-empty");
+  const alertEl=document.getElementById("stories-alert");
+  if(!loading||!list||!empty){storeStoriesBusy=false;return;}
+  loading.style.display="block";list.innerHTML="";empty.style.display="none";hideAlert(alertEl);
+  try{
+    const {data,error}=await sb.from("store_story_highlights")
+      .select("id,title,cover_path,sort_order,is_active,store_story_items(id,media_type,media_path,sort_order)")
+      .order("sort_order",{ascending:true}).order("id",{ascending:true});
+    if(error)throw error;
+    storeStoriesCache=data||[];
+    if(!storeStoriesCache.length){empty.style.display="block";return;}
+    list.innerHTML=storeStoriesCache.map(story=>{
+      const cover=story.cover_path?storyPublicUrl(story.cover_path):"";
+      const items=(story.store_story_items||[]).sort((a,b)=>a.sort_order-b.sort_order||a.id-b.id);
+      return `
+        <article class="story-card" data-story-id="${Number(story.id)}">
+          <div class="story-card-head">
+            ${cover?'<img class="story-cover" src="'+escapeAttr(cover)+'" alt="">':'<div class="story-cover" style="display:grid;place-items:center;font-size:24px">♡</div>'}
+            <div><div class="story-card-title">${escapeHtml(story.title)}</div><div class="story-card-meta">${items.length.toLocaleString("fa-IR")} رسانه · شناسه ${Number(story.id)}</div></div>
+          </div>
+          <div class="story-card-settings">
+            <div><label>عنوان</label><input type="text" maxlength="60" value="${escapeAttr(story.title)}" data-story-title></div>
+            <div><label>ترتیب</label><input type="number" min="0" step="1" value="${Number(story.sort_order)||0}" data-story-order></div>
+            <div><label>وضعیت</label><select data-story-active><option value="true" ${story.is_active?"selected":""}>فعال</option><option value="false" ${!story.is_active?"selected":""}>غیرفعال</option></select></div>
+          </div>
+          <div class="story-upload">
+            <div class="story-upload-row">
+              <div><label>افزودن عکس یا ویدئو</label><input type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" multiple data-story-files></div>
+              <button type="button" class="btn btn-outline btn-sm" onclick="uploadStoryItems(${Number(story.id)},this)">بارگذاری رسانه</button>
+            </div>
+            <div class="story-upload-row" style="margin-top:9px">
+              <div><label>تغییر کاور (فقط تصویر)</label><input type="file" accept="image/jpeg,image/png,image/webp" data-story-cover></div>
+              <button type="button" class="btn btn-outline btn-sm" onclick="replaceStoryCover(${Number(story.id)},this)">تغییر کاور</button>
+            </div>
+          </div>
+          <div class="story-media-list">
+            ${items.map(item=>{
+              const url=storyPublicUrl(item.media_path);
+              return `
+                <div class="story-media-item" data-story-media-id="${Number(item.id)}">
+                  <div class="story-media-preview">
+                    ${item.media_type==="image"?'<img src="'+escapeAttr(url)+'" alt="" loading="lazy">':'<span>▶ ویدئو</span>'}
+                  </div>
+                  <div class="story-media-name">${item.media_type==="video"?"ویدئو":"تصویر"} · ${Number(item.id)}</div>
+                  <div class="story-media-actions">
+                    <input type="number" min="0" step="1" value="${Number(item.sort_order)||0}" aria-label="ترتیب رسانه" data-media-order>
+                    <button type="button" class="btn btn-danger btn-sm" onclick="deleteStoryMedia(${Number(item.id)})">حذف</button>
+                  </div>
+                  <button type="button" class="btn btn-outline btn-sm" style="width:100%;margin-top:6px" onclick="saveStoryMediaOrder(${Number(item.id)},this)">ذخیره ترتیب</button>
+                </div>`;
+            }).join("")||'<p class="story-note">هنوز عکسی یا ویدئویی برای این استوری بارگذاری نشده است.</p>'}
+          </div>
+          <div class="slider-item-actions">
+            <button type="button" class="btn btn-success btn-sm" onclick="saveStoryHighlight(${Number(story.id)},this)">ذخیره تنظیمات</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="deleteStoryHighlight(${Number(story.id)})">حذف استوری</button>
+          </div>
+        </article>`;
+    }).join("");
+  }catch(error){
+    console.error("Load stories error:",error);
+    showAlert(alertEl,"دریافت استوری‌ها انجام نشد: "+(error.message||"خطای نامشخص"));
+  }finally{loading.style.display="none";storeStoriesBusy=false;}
+}
+
+document.getElementById("stories-refresh").addEventListener("click",loadStoreStories);
+
+document.getElementById("story-create-btn").addEventListener("click",async()=>{
+  const titleEl=document.getElementById("story-new-title");
+  const coverEl=document.getElementById("story-new-cover");
+  const btn=document.getElementById("story-create-btn");
+  const alertEl=document.getElementById("stories-alert");
+  const title=titleEl.value.trim();
+  if(!title){showAlert(alertEl,"برای استوری یک عنوان بنویس.");return;}
+  if(title.length>60){showAlert(alertEl,"عنوان حداکثر ۶۰ نویسه باشد.");return;}
+  const cover=coverEl.files[0];
+  if(cover&&!cover.type.startsWith("image/")){showAlert(alertEl,"کاور باید تصویر باشد.");return;}
+  if(cover&&cover.size>STORY_MAX_BYTES){showAlert(alertEl,"حجم کاور بیشتر از ۵۰ مگابایت است.");return;}
+  setButtonLoading(btn,true,"در حال ساخت...");
+  try{
+    const {data,error}=await sb.from("store_story_highlights")
+      .insert({title,sort_order:storeStoriesCache.length,is_active:true})
+      .select("id").single();
+    if(error)throw error;
+    if(cover){
+      const path=await uploadStoryFile(cover,data.id,"cover");
+      const {error:updateError}=await sb.from("store_story_highlights").update({cover_path:path}).eq("id",data.id);
+      if(updateError)throw updateError;
+    }
+    titleEl.value="";coverEl.value="";
+    showAlert(alertEl,"استوری ساخته شد؛ حالا رسانه‌هایش را اضافه کن.","success");
+    await loadStoreStories();
+  }catch(error){
+    console.error("Create story error:",error);
+    showAlert(alertEl,"ساخت استوری انجام نشد: "+(error.message||"خطای نامشخص"));
+  }finally{setButtonLoading(btn,false);}
+});
+
+async function saveStoryHighlight(id,button){
+  const card=document.querySelector('[data-story-id="'+id+'"]');
+  if(!card)return;
+  setButtonLoading(button,true,"در حال ذخیره...");
+  try{
+    const title=card.querySelector("[data-story-title]").value.trim();
+    const sort_order=Math.max(0,Number(card.querySelector("[data-story-order]").value)||0);
+    const is_active=card.querySelector("[data-story-active]").value==="true";
+    if(!title)throw new Error("عنوان استوری نمی‌تواند خالی باشد.");
+    const {error}=await sb.from("store_story_highlights").update({title,sort_order,is_active,updated_at:new Date().toISOString()}).eq("id",id);
+    if(error)throw error;
+    showAlert(document.getElementById("stories-alert"),"تنظیمات استوری ذخیره شد.","success");
+    await loadStoreStories();
+  }catch(error){showAlert(document.getElementById("stories-alert"),"ذخیره انجام نشد: "+(error.message||"خطا"));}
+  finally{setButtonLoading(button,false);}
+}
+
+async function uploadStoryItems(id,button){
+  const card=document.querySelector('[data-story-id="'+id+'"]');
+  const input=card?.querySelector("[data-story-files]");
+  const files=Array.from(input?.files||[]);
+  const alertEl=document.getElementById("stories-alert");
+  if(!files.length){showAlert(alertEl,"ابتدا عکس یا ویدئو انتخاب کن.");return;}
+  const invalid=files.map(validateStoryFile).find(Boolean);
+  if(invalid){showAlert(alertEl,invalid);return;}
+  setButtonLoading(button,true,"در حال بارگذاری...");
+  let uploaded=[];
+  try{
+    const {data:existing,error:readError}=await sb.from("store_story_items").select("sort_order").eq("highlight_id",id).order("sort_order",{ascending:false}).limit(1);
+    if(readError)throw readError;
+    let order=(existing?.[0]?.sort_order??-1)+1;
+    for(const file of files){
+      const path=await uploadStoryFile(file,id,"media");
+      uploaded.push(path);
+      const media_type=file.type.startsWith("video/")?"video":"image";
+      const {error}=await sb.from("store_story_items").insert({highlight_id:id,media_type,media_path:path,sort_order:order++});
+      if(error)throw error;
+    }
+    input.value="";
+    showAlert(alertEl,"رسانه‌ها با موفقیت بارگذاری شدند.","success");
+    await loadStoreStories();
+  }catch(error){
+    console.error("Upload story media error:",error);
+    showAlert(alertEl,"بارگذاری کامل نشد: "+(error.message||"خطای نامشخص"));
+  }finally{setButtonLoading(button,false);}
+}
+
+async function replaceStoryCover(id,button){
+  const card=document.querySelector('[data-story-id="'+id+'"]');
+  const file=card?.querySelector("[data-story-cover]")?.files?.[0];
+  const alertEl=document.getElementById("stories-alert");
+  if(!file){showAlert(alertEl,"ابتدا تصویر کاور را انتخاب کن.");return;}
+  if(!file.type.startsWith("image/")||!["image/jpeg","image/png","image/webp"].includes(file.type)){showAlert(alertEl,"فرمت کاور باید JPG، PNG یا WEBP باشد.");return;}
+  if(file.size>STORY_MAX_BYTES){showAlert(alertEl,"حجم کاور بیشتر از ۵۰ مگابایت است.");return;}
+  setButtonLoading(button,true,"در حال بارگذاری...");
+  try{
+    const path=await uploadStoryFile(file,id,"cover");
+    const {error}=await sb.from("store_story_highlights").update({cover_path:path,updated_at:new Date().toISOString()}).eq("id",id);
+    if(error)throw error;
+    showAlert(alertEl,"کاور استوری تغییر کرد.","success");
+    await loadStoreStories();
+  }catch(error){showAlert(alertEl,"تغییر کاور انجام نشد: "+(error.message||"خطا"));}
+  finally{setButtonLoading(button,false);}
+}
+
+async function saveStoryMediaOrder(id,button){
+  const item=button.closest("[data-story-media-id]");
+  const sort_order=Math.max(0,Number(item?.querySelector("[data-media-order]")?.value)||0);
+  setButtonLoading(button,true,"...");
+  try{
+    const {error}=await sb.from("store_story_items").update({sort_order}).eq("id",id);
+    if(error)throw error;
+    showAlert(document.getElementById("stories-alert"),"ترتیب رسانه ذخیره شد.","success");
+  }catch(error){showAlert(document.getElementById("stories-alert"),"ذخیره ترتیب انجام نشد: "+(error.message||"خطا"));}
+  finally{setButtonLoading(button,false);}
+}
+
+async function deleteStoryMedia(id){
+  if(!confirm("این عکس یا ویدئو از استوری حذف شود؟"))return;
+  const alertEl=document.getElementById("stories-alert");
+  try{
+    const {data,error:readError}=await sb.from("store_story_items").select("media_path").eq("id",id).single();
+    if(readError)throw readError;
+    const {error}=await sb.from("store_story_items").delete().eq("id",id);
+    if(error)throw error;
+    if(data?.media_path)await sb.storage.from(STORY_BUCKET).remove([data.media_path]);
+    showAlert(alertEl,"رسانه حذف شد.","success");
+    await loadStoreStories();
+  }catch(error){showAlert(alertEl,"حذف رسانه انجام نشد: "+(error.message||"خطا"));}
+}
+
+async function deleteStoryHighlight(id){
+  if(!confirm("این استوری و تمام عکس‌ها و ویدئوهای داخل آن حذف شوند؟"))return;
+  const alertEl=document.getElementById("stories-alert");
+  try{
+    const story=storeStoriesCache.find(x=>Number(x.id)===Number(id));
+    const paths=[story?.cover_path,...(story?.store_story_items||[]).map(x=>x.media_path)].filter(Boolean);
+    const {error}=await sb.from("store_story_highlights").delete().eq("id",id);
+    if(error)throw error;
+    if(paths.length)await sb.storage.from(STORY_BUCKET).remove(paths);
+    showAlert(alertEl,"استوری حذف شد.","success");
+    await loadStoreStories();
+  }catch(error){showAlert(alertEl,"حذف استوری انجام نشد: "+(error.message||"خطا"));}
+}
 
 /* HOME PAGE SLIDER */
 

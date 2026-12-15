@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import sharp from 'sharp';
 
 const SUPABASE_URL = 'https://vtderzmdfobjrgbzrwmm.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_fv1LNGMoRSXVo0NbvljCMQ_Ih9h80QI';
@@ -17,6 +18,27 @@ async function api(table, params) {
   const response = await fetch(url, { headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY } });
   if (!response.ok) throw new Error('Supabase ' + table + ': HTTP ' + response.status + ' ' + (await response.text()).slice(0, 500));
   return response.json();
+}
+async function optimizeImage(imageUrl, productId) {
+  if (!imageUrl) return imageUrl;
+  const parsed = new URL(imageUrl);
+  const baseName = path.basename(parsed.pathname).replace(/\\.[^.]+$/, '') || 'image';
+  const relativePath = path.join('product-assets', String(productId), baseName + '.webp');
+  const absolutePath = path.resolve(relativePath);
+  const publicUrl = SITE + '/' + relativePath.split(path.sep).join('/');
+  try {
+    await fs.access(absolutePath);
+    return publicUrl;
+  } catch {}
+  const response = await fetch(imageUrl);
+  if (!response.ok) throw new Error('Image download failed: HTTP ' + response.status);
+  const input = Buffer.from(await response.arrayBuffer());
+  await fs.mkdir(path.dirname(absolutePath), { recursive: true });
+  await sharp(input).rotate()
+    .resize({ width: 1200, height: 1200, fit: 'inside', withoutEnlargement: true })
+    .webp({ quality: 82, effort: 4 })
+    .toFile(absolutePath);
+  return publicUrl;
 }
 function productHtml(p, images, variants) {
   const name = esc(p.name);
@@ -117,13 +139,37 @@ const [images, variants] = await Promise.all([
   api('product_images', { select: 'id,product_id,image_url,sort_order,is_primary', product_id: 'in.(' + ids + ')', order: 'product_id.asc, is_primary.desc, sort_order.asc' }),
   api('product_variants', { select: 'id,product_id,stock,is_active,colors(name,is_active,hex_code)', product_id: 'in.(' + ids + ')', is_active: 'eq.true' })
 ]);
+const optimizedUrls = new Map();
+for (const image of images) {
+  if (!image.image_url || optimizedUrls.has(image.image_url)) continue;
+  try {
+    optimizedUrls.set(image.image_url, await optimizeImage(image.image_url, image.product_id));
+  } catch (error) {
+    console.warn('Using original product image after optimization failed:', image.image_url, error.message);
+  }
+}
+for (const product of activeProducts) {
+  if (!product.image_url || optimizedUrls.has(product.image_url)) continue;
+  try {
+    optimizedUrls.set(product.image_url, await optimizeImage(product.image_url, product.id));
+  } catch (error) {
+    console.warn('Using original fallback image after optimization failed:', product.image_url, error.message);
+  }
+}
+const optimizedImages = images.map(image => ({
+  ...image,
+  image_url: optimizedUrls.get(image.image_url) || image.image_url
+}));
+for (const product of activeProducts) {
+  if (product.image_url) product.image_url = optimizedUrls.get(product.image_url) || product.image_url;
+}
 const outputRoot = 'product';
 await fs.mkdir(outputRoot, { recursive: true });
 const keep = new Set();
 for (const p of activeProducts) {
   const dir = path.join(outputRoot, String(p.id));
   await fs.mkdir(dir, { recursive: true });
-  await fs.writeFile(path.join(dir, 'index.html'), productHtml(p, images.filter(x => Number(x.product_id) === Number(p.id)), variants.filter(x => Number(x.product_id) === Number(p.id))), 'utf8');
+  await fs.writeFile(path.join(dir, 'index.html'), productHtml(p, optimizedImages.filter(x => Number(x.product_id) === Number(p.id)), variants.filter(x => Number(x.product_id) === Number(p.id))), 'utf8');
   keep.add(String(p.id));
 }
 for (const entry of await fs.readdir(outputRoot, { withFileTypes: true })) {

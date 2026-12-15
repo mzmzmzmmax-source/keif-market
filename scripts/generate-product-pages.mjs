@@ -38,7 +38,7 @@ function productHtml(p, images, variants) {
   const gallery = images.length ? images : (mainImage ? [{ image_url: mainImage }] : []);
   const imageTags = gallery.map((im, i) => '<button class="thumb' + (i === 0 ? ' active' : '') +
     '" type="button" data-image-index="' + i + '" aria-label="نمایش تصویر ' + (i + 1) + '">' +
-    '<img src="' + esc(im.image_url) + '" alt="" loading="lazy" decoding="async"></button>').join('');
+    '<img src="' + esc(im.image_url) + '" alt="" loading="lazy" fetchpriority="low" decoding="async"></button>').join('');
   const colorTags = colors.length ? colors.map(v =>
     '<button type="button" class="color-option' + (v.stock <= 0 ? ' unavailable' : '') + '" data-variant-id="' + v.id + '"' + (v.stock <= 0 ? ' disabled' : '') + ' aria-pressed="false">' +
     '<span class="swatch" style="--swatch:' + esc(v.hex) + '"></span><span>' + esc(v.name) +
@@ -61,6 +61,7 @@ function productHtml(p, images, variants) {
     '<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f5efe5">' +
     '<link rel="preconnect" href="https://vtderzmdfobjrgbzrwmm.supabase.co" crossorigin>' +
     '<link rel="dns-prefetch" href="//vtderzmdfobjrgbzrwmm.supabase.co">' +
+    (firstImage ? '<link rel="preload" as="image" href="' + firstImage + '" fetchpriority="high">' : '') +
     '<title>' + name + ' | خرید از کیف مارکت</title><meta name="description" content="' + descriptionHtml.slice(0,300) + '">' +
     '<link rel="canonical" href="' + url + '"><meta name="product_id" content="' + esc(p.id) + '">' +
     '<meta property="og:type" content="product"><meta property="og:site_name" content="KIF MARKET">' +
@@ -91,7 +92,7 @@ function productHtml(p, images, variants) {
     '</style></head><body><header class="site-head"><div class="head-inner"><a class="brand" href="' + SITE + '/">KIF MARKET</a><a class="head-link" href="' + SITE + '/">بازگشت به فروشگاه ←</a></div></header>' +
     '<main class="wrap"><p class="crumb"><a href="' + SITE + '/">خانه</a> / کیف زنانه / ' + name + '</p>' +
     '<div class="product-layout"><section class="gallery-card" aria-label="تصاویر محصول">' +
-    '<div class="main-image-wrap">' + (firstImage ? '<img class="main-image" id="mainProductImage" src="' + firstImage + '" alt="' + name + '" fetchpriority="high" decoding="async">' : '<span class="muted">تصویری برای این محصول ثبت نشده است.</span>') + '</div>' +
+    '<div class="main-image-wrap">' + (firstImage ? '<img class="main-image" id="mainProductImage" src="' + firstImage + '" alt="' + name + '" loading="eager" fetchpriority="high" decoding="async">' : '<span class="muted">تصویری برای این محصول ثبت نشده است.</span>') + '</div>' +
     (imageTags ? '<div class="thumbs" id="productThumbs">' + imageTags + '</div>' : '') +
     '</section><section class="info-card"><span class="eyebrow">KIF MARKET · COLLECTION</span><h1>' + name + '</h1>' +
     '<p class="description">' + descriptionHtml + '</p><div class="price">' + price.toLocaleString('fa-IR') + ' تومان</div>' +

@@ -1911,7 +1911,7 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
   </p>  
 </aside>
 
-  </div>    <div class="toast" id="toast"></div>    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>    <script>  
+  </div>    <div class="toast" id="toast"></div>        <script>  
   (function () {  
     'use strict';  
   
@@ -2840,19 +2840,74 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
       document.getElementById('cartTotal').textContent = fmt(total);
     }
 
+    let supabaseLoadPromise = null;
+
+    function ensureSupabaseLoaded() {
+      if (window.supabase && typeof window.supabase.createClient === 'function') {
+        return Promise.resolve();
+      }
+      if (supabaseLoadPromise) return supabaseLoadPromise;
+
+      supabaseLoadPromise = new Promise((resolve, reject) => {
+        const sources = [
+          'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js',
+          'https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js'
+        ];
+        let index = 0;
+
+        function loadNext() {
+          if (index >= sources.length) {
+            reject(new Error('کتابخانه اتصال فروشگاه از سرویس‌های بیرونی دریافت نشد.'));
+            return;
+          }
+
+          const script = document.createElement('script');
+          script.src = sources[index++];
+          script.async = true;
+          let settled = false;
+          const timeout = setTimeout(() => {
+            if (settled) return;
+            settled = true;
+            script.onload = script.onerror = null;
+            script.remove();
+            loadNext();
+          }, 10000);
+
+          script.onload = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timeout);
+            if (window.supabase && typeof window.supabase.createClient === 'function') {
+              resolve();
+            } else {
+              script.remove();
+              loadNext();
+            }
+          };
+
+          script.onerror = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timeout);
+            script.remove();
+            loadNext();
+          };
+
+          document.head.appendChild(script);
+        }
+
+        loadNext();
+      });
+
+      return supabaseLoadPromise;
+    }
+
     async function loadStore() {
       loadMessage.textContent = 'در حال دریافت محصولات فروشگاه...';
       loadMessage.style.display = '';
 
       try {
-        if (
-          !window.supabase ||
-          typeof window.supabase.createClient !== 'function'
-        ) {
-          throw new Error(
-            'کتابخانه Supabase بارگذاری نشد. اتصال اینترنت را بررسی کن.'
-          );
-        }
+        await ensureSupabaseLoaded();
 
         const db = window.supabase.createClient(
           SUPABASE_URL,

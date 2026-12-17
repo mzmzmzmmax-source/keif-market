@@ -2853,50 +2853,48 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
           'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js',
           'https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js'
         ];
-        let index = 0;
+        let settled = false;
+        let loaded = 0;
+        const scripts = [];
 
-        function loadNext() {
-          if (index >= sources.length) {
-            reject(new Error('کتابخانه اتصال فروشگاه از سرویس‌های بیرونی دریافت نشد.'));
-            return;
-          }
+        const finish = (error) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(deadline);
+          scripts.forEach(script => {
+            script.onload = null;
+            script.onerror = null;
+          });
+          if (error) reject(error);
+          else resolve();
+        };
 
+        const deadline = setTimeout(() => {
+          scripts.forEach(script => script.remove());
+          finish(new Error('دریافت کتابخانه اتصال فروشگاه بیش از حد طول کشید.'));
+        }, 7000);
+
+        sources.forEach(src => {
           const script = document.createElement('script');
-          script.src = sources[index++];
+          scripts.push(script);
+          script.src = src;
           script.async = true;
-          let settled = false;
-          const timeout = setTimeout(() => {
-            if (settled) return;
-            settled = true;
-            script.onload = script.onerror = null;
-            script.remove();
-            loadNext();
-          }, 10000);
-
           script.onload = () => {
-            if (settled) return;
-            settled = true;
-            clearTimeout(timeout);
+            loaded++;
             if (window.supabase && typeof window.supabase.createClient === 'function') {
-              resolve();
-            } else {
-              script.remove();
-              loadNext();
+              finish();
+            } else if (loaded === sources.length) {
+              finish(new Error('کتابخانه اتصال فروشگاه بارگذاری نشد.'));
             }
           };
-
           script.onerror = () => {
-            if (settled) return;
-            settled = true;
-            clearTimeout(timeout);
-            script.remove();
-            loadNext();
+            loaded++;
+            if (loaded === sources.length) {
+              finish(new Error('ارتباط با سرویس دریافت کتابخانه فروشگاه برقرار نشد.'));
+            }
           };
-
           document.head.appendChild(script);
-        }
-
-        loadNext();
+        });
       });
 
       return supabaseLoadPromise;

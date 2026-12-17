@@ -2831,6 +2831,35 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
       document.getElementById('cartTotal').textContent = fmt(total);
     }
 
+    async function fetchStoreTable(table, params = {}) {
+      const url = new URL('/rest/v1/' + table, SUPABASE_URL);
+      Object.entries(params).forEach(([key, value]) => url.searchParams.set(key, value));
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 9000);
+      try {
+        const response = await fetch(url.toString(), {
+          method: 'GET',
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: 'Bearer ' + SUPABASE_ANON_KEY
+          },
+          signal: controller.signal
+        });
+        if (!response.ok) {
+          const detail = await response.text().catch(() => '');
+          throw new Error('Supabase ' + table + ': HTTP ' + response.status + (detail ? ' — ' + detail.slice(0, 180) : ''));
+        }
+        return await response.json();
+      } catch (error) {
+        if (error.name === 'AbortError') {
+          throw new Error('مهلت دریافت ' + table + ' تمام شد؛ اتصال پایگاه داده پاسخ نداد.');
+        }
+        throw error;
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+
     let supabaseLoadPromise = null;
 
     function ensureSupabaseLoaded() {
@@ -2897,91 +2926,90 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
       loadMessage.style.display = '';
 
       try {
-        await ensureSupabaseLoaded();
-
-        const db = window.supabase.createClient(
-          SUPABASE_URL,
-          SUPABASE_ANON_KEY
-        );
-
-        // دریافت اطلاعات اصلی فروشگاه مستقل از تصاویر و رنگ‌ها
+        // اطلاعات ضروری فروشگاه مستقیماً از REST دریافت می‌شوند؛
+        // نمایش محصولات دیگر به دانلود کتابخانه جانبی Supabase وابسته نیست.
         const [categoryState, productState] = await Promise.allSettled([
-          db.from('categories').select('id,name,parent_id').eq('is_active', true).order('name'),
-          db.from('products').select(`
-            id, name, description, price, is_active, category_id,
-            length_cm, width_cm, height_cm, categories(name)
-          `).eq('is_active', true).order('created_at', { ascending: false })
+          fetchStoreTable('categories', {
+            select: 'id,name,parent_id',
+            is_active: 'eq.true',
+            order: 'name.asc'
+          }),
+          fetchStoreTable('products', {
+            select: 'id,name,description,price,is_active,category_id,length_cm,width_cm,height_cm,categories(name)',
+            is_active: 'eq.true',
+            order: 'created_at.desc'
+          })
         ]);
 
-        if (productState.status === 'rejected' || productState.value.error) {
-          const productError = productState.status === 'rejected'
-            ? productState.reason
-            : productState.value.error;
-          throw new Error('دریافت محصولات: ' + (productError.message || productError));
-        }
+        if (productState.status === 'rejected') throw productState.reason;
 
-        products = productState.value.data || [];
-        categories = categoryState.status === 'fulfilled' && !categoryState.value.error
-          ? (categoryState.value.data || [])
-          : [];
+        products = productState.value || [];
+        categories = categoryState.status === 'fulfilled' ? (categoryState.value || []) : [];
 
-        // محصولات را بلافاصله نمایش بده؛ خرابی دسته‌بندی نباید آن‌ها را پنهان کند.
+        // فهرست اصلی را بلافاصله نشان بده؛ داده‌های جانبی نباید آن را معطل کنند.
         renderCategories();
         renderProducts();
         renderCategoryShowcases();
         renderCart();
-
         loadMessage.textContent = products.length
           ? ''
           : 'هنوز محصول فعالی برای نمایش ثبت نشده است.';
 
-        if (categoryState.status === 'rejected' ||
-            (categoryState.status === 'fulfilled' && categoryState.value.error)) {
-          console.warn('دریافت دسته‌بندی‌ها با مشکل روبه‌رو شد؛ محصولات همچنان نمایش داده شدند.',
-            categoryState.status === 'rejected' ? categoryState.reason : categoryState.value.error);
+        if (categoryState.status === 'rejected') {
+          console.warn('دریافت دسته‌بندی‌ها انجام نشد:', categoryState.reason);
         }
 
-        // اطلاعات تکمیلی مستقل دریافت می‌شوند تا خطای یک بخش، بخش دیگر را مختل نکند.
+        // رنگ‌ها، موجودی و تصاویر را هم‌زمان و مستقل از SDK دریافت کن.
         const [variantState, imageState] = await Promise.allSettled([
-          db.from('product_variants')
-            .select('id,product_id,color_id,stock,is_active,colors(id,name,hex_code,is_active)')
-            .eq('is_active', true),
-          db.from('product_images')
-            .select('id,product_id,variant_id,image_url,sort_order,is_primary')
-            .order('sort_order', { ascending: true })
+          fetchStoreTable('product_variants', {
+            select: 'id,product_id,color_id,stock,is_active,colors(id,name,hex_code,is_active)',
+            is_active: 'eq.true'
+          }),
+          fetchStoreTable('product_images', {
+            select: 'id,product_id,variant_id,image_url,sort_order,is_primary',
+            order: 'sort_order.asc'
+          })
         ]);
 
-        if (variantState.status === 'fulfilled' && !variantState.value.error) {
-          variants = (variantState.value.data || []).filter(v =>
+        if (variantState.status === 'fulfilled') {
+          variants = (variantState.value || []).filter(v =>
             v.colors && v.colors.is_active === true
           );
           refreshFilterColors();
-          renderProducts();
         } else {
           variants = [];
-          console.warn('دریافت رنگ‌ها و موجودی انجام نشد:',
-            variantState.status === 'rejected' ? variantState.reason : variantState.value.error);
+          console.warn('دریافت رنگ‌ها و موجودی انجام نشد:', variantState.reason);
         }
 
-        if (imageState.status === 'fulfilled' && !imageState.value.error) {
-          productImages = imageState.value.data || [];
+        if (imageState.status === 'fulfilled') {
+          productImages = imageState.value || [];
         } else {
           productImages = [];
-          console.warn('دریافت تصاویر محصولات انجام نشد:',
-            imageState.status === 'rejected' ? imageState.reason : imageState.value.error);
+          console.warn('دریافت تصاویر محصولات انجام نشد:', imageState.reason);
         }
 
-        await loadStoreStories(db);
+        renderProducts();
+        renderCategoryShowcases();
 
+        // استوری و اسلایدر بخش‌های تکمیلی‌اند؛ شکست آن‌ها نباید فروشگاه را متوقف کند.
         try {
-          await loadHomeSlider(db);
-        } catch (sliderError) {
-          console.warn('دریافت اسلایدر صفحه اصلی انجام نشد:', sliderError);
+          await ensureSupabaseLoaded();
+          const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+          const [storyResult] = await Promise.allSettled([
+            loadStoreStories(db),
+            loadHomeSlider(db)
+          ]);
+          if (storyResult.status === 'rejected') {
+            console.warn('دریافت استوری‌های فروشگاه انجام نشد:', storyResult.reason);
+          }
+        } catch (optionalError) {
+          console.warn('بخش‌های تکمیلی بدون کتابخانه جانبی بارگذاری نشدند:', optionalError);
           homeSliderItems = products
             .map(product => ({
               id: 'fallback-' + product.id,
               product_id: product.id,
               image_url: getProductCardImage(product.id),
+              original_image_url: getProductCardOriginalImage(product.id),
               products: {name:product.name}
             }))
             .filter(item => item.image_url);
@@ -2990,18 +3018,14 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
           restartHomeSliderTimer();
         }
 
-        // فقط کارت‌ها را با اطلاعات تکمیلی تازه کن؛ فهرست محصولات حفظ می‌شود.
         renderProducts();
         renderCategoryShowcases();
         openLinkedProduct();
 
       } catch (error) {
         console.error(error);
-
         loadMessage.textContent =
-          'خطا در دریافت اطلاعات فروشگاه: ' +
-          (error.message || error);
-
+          'خطا در دریافت اطلاعات فروشگاه: ' + (error.message || error);
         grid.innerHTML = `
           <div class="empty">
             بارگذاری محصولات انجام نشد.
@@ -3010,7 +3034,6 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
         `;
       }
     }
-
     function bindEvents() {  
       document  
         .getElementById('search')  

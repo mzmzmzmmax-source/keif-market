@@ -2686,7 +2686,7 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
     function navigateToProductPage(id) {
       const productId = Number(id);
       if (!Number.isInteger(productId) || productId <= 0) return toast('محصول پیدا نشد');
-      window.location.href = '/product/' + productId + '/';
+      openProductDetails(productId);
     }
 
     function openProductDetails(id, updateUrl = true) {

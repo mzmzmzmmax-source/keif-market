@@ -2995,12 +2995,27 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
         try {
           await ensureSupabaseLoaded();
           const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-          const [storyResult] = await Promise.allSettled([
+          const [storyResult, sliderResult] = await Promise.allSettled([
             loadStoreStories(db),
             loadHomeSlider(db)
           ]);
           if (storyResult.status === 'rejected') {
             console.warn('دریافت استوری‌های فروشگاه انجام نشد:', storyResult.reason);
+          }
+          if (sliderResult.status === 'rejected') {
+            console.warn('دریافت اسلایدر صفحه اصلی انجام نشد:', sliderResult.reason);
+            homeSliderItems = products
+              .map(product => ({
+                id: 'fallback-' + product.id,
+                product_id: product.id,
+                image_url: getProductCardImage(product.id),
+                original_image_url: getProductCardOriginalImage(product.id),
+                products: {name:product.name}
+              }))
+              .filter(item => item.image_url);
+            homeSliderIndex = 0;
+            renderHomeSlider();
+            restartHomeSliderTimer();
           }
         } catch (optionalError) {
           console.warn('بخش‌های تکمیلی بدون کتابخانه جانبی بارگذاری نشدند:', optionalError);

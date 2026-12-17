@@ -20,6 +20,8 @@ async function api(table, params) {
   return response.json();
 }
 async function optimizeImage(imageUrl, productId) {
+  // Preserve the original Supabase image URLs; do not rewrite them to local WebP assets.
+  return imageUrl;
   if (!imageUrl) return imageUrl;
   const parsed = new URL(imageUrl);
   const baseName = path.basename(parsed.pathname).replace(/\\.[^.]+$/, '') || 'image';

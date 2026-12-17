@@ -2166,7 +2166,9 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
             !parsed.pathname.includes('/storage/v1/object/public/')) return imageUrl;
         const fileName = parsed.pathname.split('/').pop();
         if (!fileName) return imageUrl;
-        return 'https://kif-market.ir/product-assets/' + encodeURIComponent(productId) + '/' + fileName + '.webp';
+        const baseName = fileName.replace(/\\.[^.]+$/, '');
+        if (!baseName) return imageUrl;
+        return 'https://kif-market.ir/product-assets/' + encodeURIComponent(productId) + '/' + baseName + '.webp';
       } catch (_) {
         return imageUrl;
       }
@@ -2598,13 +2600,17 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
           'کیف زنانه';  
   
         const cardImage = getProductCardImage(product.id);
+        const originalCardImage = getProductCardOriginalImage(product.id);
         const image = cardImage
           ? `
             <img
               src="${esc(cardImage)}"
+              data-original-src="${esc(originalCardImage)}"
               alt="${esc(product.name)}"
               loading="lazy"
-              onerror="this.style.display='none'"
+              decoding="async"
+              fetchpriority="low"
+              onerror="if(this.dataset.originalSrc && this.src!==this.dataset.originalSrc){const original=this.dataset.originalSrc;this.dataset.originalSrc='';this.src=original}else{this.style.display='none'}"
             >
           `
           : `<span class="bagshape tone1"></span>`;

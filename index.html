@@ -2158,10 +2158,28 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
       return generalImages.length ? generalImages : all;
     }
 
-    function getProductCardImage(productId) {
+    function optimizedProductImageUrl(productId, imageUrl) {
+      if (!imageUrl || !productId) return imageUrl || '';
+      try {
+        const parsed = new URL(imageUrl, window.location.href);
+        if (parsed.hostname !== 'vtderzmdfobjrgbzrwmm.supabase.co' ||
+            !parsed.pathname.includes('/storage/v1/object/public/')) return imageUrl;
+        const fileName = parsed.pathname.split('/').pop();
+        if (!fileName) return imageUrl;
+        return 'https://kif-market.ir/product-assets/' + encodeURIComponent(productId) + '/' + fileName + '.webp';
+      } catch (_) {
+        return imageUrl;
+      }
+    }
+
+    function getProductCardOriginalImage(productId) {
       const images = getProductImages(productId);
       const primary = images.find(img => img.is_primary && img.variant_id === null);
       return primary?.image_url || images[0]?.image_url || '';
+    }
+
+    function getProductCardImage(productId) {
+      return optimizedProductImageUrl(productId, getProductCardOriginalImage(productId));
     }
 
     function renderShowcaseCard(product) {
@@ -2169,8 +2187,9 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
         categories.find(item => String(item.id) === String(product.category_id))?.name ||
         'کیف زنانه';
       const cardImage = getProductCardImage(product.id);
+      const originalCardImage = getProductCardOriginalImage(product.id);
       const image = cardImage
-        ? `<img src="${esc(cardImage)}" alt="${esc(product.name)}" loading="lazy" onerror="this.style.display='none'">`
+        ? `<img src="${esc(cardImage)}" data-original-src="${esc(originalCardImage)}" alt="${esc(product.name)}" loading="lazy" decoding="async" onerror="if(this.dataset.originalSrc && this.src!==this.dataset.originalSrc){const original=this.dataset.originalSrc;this.dataset.originalSrc='';this.src=original}else{this.style.display='none'}">`
         : '<span class="bagshape tone1"></span>';
 
       return `
@@ -2221,7 +2240,13 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
       image.onload = () => {
         requestAnimationFrame(() => image.classList.add('is-visible'));
       };
+      let triedOriginalImage = false;
       image.onerror = () => {
+        if (!triedOriginalImage && item.original_image_url && item.original_image_url !== nextImageUrl) {
+          triedOriginalImage = true;
+          image.src = item.original_image_url;
+          return;
+        }
         image.classList.remove('is-visible', 'slide-from-next', 'slide-from-prev');
         image.style.display = 'none';
         fallback.style.display = '';
@@ -2271,13 +2296,18 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
         .order('id', {ascending:true});
 
       if (error) throw error;
-      homeSliderItems = data || [];
+      homeSliderItems = (data || []).map(item => ({
+        ...item,
+        original_image_url: item.image_url,
+        image_url: optimizedProductImageUrl(item.product_id, item.image_url)
+      }));
       if (!homeSliderItems.length) {
         homeSliderItems = products
           .map(product => ({
             id: 'fallback-' + product.id,
             product_id: product.id,
             image_url: getProductCardImage(product.id),
+            original_image_url: getProductCardOriginalImage(product.id),
             products: {name:product.name}
           }))
           .filter(item => item.image_url);

@@ -2159,17 +2159,8 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
     }
 
     function optimizedProductImageUrl(productId, imageUrl) {
-      if (!imageUrl || !productId) return imageUrl || '';
-      try {
-        const parsed = new URL(imageUrl, window.location.href);
-        if (parsed.hostname !== 'vtderzmdfobjrgbzrwmm.supabase.co' ||
-            !parsed.pathname.includes('/storage/v1/object/public/')) return imageUrl;
-        const fileName = parsed.pathname.split('/').pop();
-        if (!fileName) return imageUrl;
-        return 'https://kif-market.ir/product-assets/' + encodeURIComponent(productId) + '/' + fileName + '.webp';
-      } catch (_) {
-        return imageUrl;
-      }
+      // بازگشت به آدرس اصلی تصویر در Supabase؛ مسیرهای WebP محلی غیرفعال شدند.
+      return imageUrl || '';
     }
 
     function getProductCardOriginalImage(productId) {
@@ -2853,48 +2844,49 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
           'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js',
           'https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js'
         ];
-        let settled = false;
-        let loaded = 0;
-        const scripts = [];
+        let index = 0;
 
-        const finish = (error) => {
-          if (settled) return;
-          settled = true;
-          clearTimeout(deadline);
-          scripts.forEach(script => {
-            script.onload = null;
-            script.onerror = null;
-          });
-          if (error) reject(error);
-          else resolve();
-        };
+        function loadNext() {
+          if (index >= sources.length) {
+            reject(new Error('کتابخانه اتصال فروشگاه از سرویس‌های بیرونی دریافت نشد.'));
+            return;
+          }
 
-        const deadline = setTimeout(() => {
-          scripts.forEach(script => script.remove());
-          finish(new Error('دریافت کتابخانه اتصال فروشگاه بیش از حد طول کشید.'));
-        }, 7000);
-
-        sources.forEach(src => {
           const script = document.createElement('script');
-          scripts.push(script);
-          script.src = src;
+          script.src = sources[index++];
           script.async = true;
+          let settled = false;
+          const timeout = setTimeout(() => {
+            if (settled) return;
+            settled = true;
+            script.onload = script.onerror = null;
+            script.remove();
+            loadNext();
+          }, 10000);
+
           script.onload = () => {
-            loaded++;
+            if (settled) return;
+            settled = true;
+            clearTimeout(timeout);
             if (window.supabase && typeof window.supabase.createClient === 'function') {
-              finish();
-            } else if (loaded === sources.length) {
-              finish(new Error('کتابخانه اتصال فروشگاه بارگذاری نشد.'));
+              resolve();
+            } else {
+              script.remove();
+              loadNext();
             }
           };
+
           script.onerror = () => {
-            loaded++;
-            if (loaded === sources.length) {
-              finish(new Error('ارتباط با سرویس دریافت کتابخانه فروشگاه برقرار نشد.'));
-            }
+            if (settled) return;
+            settled = true;
+            clearTimeout(timeout);
+            script.remove();
+            loadNext();
           };
           document.head.appendChild(script);
-        });
+        }
+
+        loadNext();
       });
 
       return supabaseLoadPromise;

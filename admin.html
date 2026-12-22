@@ -1768,11 +1768,6 @@ document.getElementById("category-form").addEventListener("submit",async e=>{
     return;
   }
 
-  if([payload.length_cm,payload.width_cm,payload.height_cm].some(value => value !== null && (!Number.isFinite(value) || value <= 0))){
-    showAlert(alertEl,"ابعاد باید عددی بزرگ‌تر از صفر باشند یا خالی بمانند.");
-    return;
-  }
-
   setButtonLoading(btn,true,"در حال ذخیره...");
 
   try{

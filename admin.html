@@ -704,8 +704,9 @@ tr:hover td{background:#fffaf1}
       </div>
 
       <div class="form-group">
-        <label for="product-category">دسته‌بندی *</label>
-        <select id="product-category" required></select>
+        <label for="product-category">دسته‌بندی</label>
+        <select id="product-category"></select>
+        <p class="variant-help">اگر «بدون دسته‌بندی» را انتخاب کنی، محصول در فهرست همه و جدیدترین محصولات نمایش داده می‌شود و داخل دسته‌های اختصاصی قرار نمی‌گیرد.</p>
       </div>
 
       <div class="form-group">
@@ -1674,12 +1675,10 @@ function populateCategorySelect(){
   const sel = document.getElementById("product-category");
   const active = categoriesCache.filter(c=>c.is_active);
 
-  sel.innerHTML = active.length
-    ? active.map(c=>{
-        const parent = categoriesCache.find(p=>String(p.id)===String(c.parent_id));
-        return `<option value="${escapeAttr(c.id)}">${parent ? escapeHtml(parent.name)+" ← " : ""}${escapeHtml(c.name)}</option>`;
-      }).join("")
-    : `<option value="">دسته‌ای موجود نیست</option>`;
+  sel.innerHTML = `<option value="">بدون دسته‌بندی</option>` + active.map(c=>{
+    const parent = categoriesCache.find(p=>String(p.id)===String(c.parent_id));
+    return `<option value="${escapeAttr(c.id)}">${parent ? escapeHtml(parent.name)+" ← " : ""}${escapeHtml(c.name)}</option>`;
+  }).join("");
 }
 
 function populateCategoryParentSelect(edit=null){
@@ -2319,7 +2318,7 @@ async function loadProducts(){
         <tr>
           <td>${img}</td>
           <td>${escapeHtml(p.name)}</td>
-          <td>${escapeHtml(p.categories?.name || "—")}</td>
+          <td>${escapeHtml(p.categories?.name || "بدون دسته‌بندی")}</td>
           <td class="price">${faNum(p.price)} ت</td>
           
 
@@ -3005,7 +3004,7 @@ document.getElementById("product-form").addEventListener("submit",async e=>{
 
   const payload = {
     name:document.getElementById("product-name").value.trim(),
-    category_id:document.getElementById("product-category").value,
+    category_id:document.getElementById("product-category").value || null,
     description:document.getElementById("product-description").value.trim() || null,
     price:Number(document.getElementById("product-price").value),
     length_cm:document.getElementById("product-length").value.trim()==="" ? null : Number(document.getElementById("product-length").value),
@@ -3018,8 +3017,8 @@ document.getElementById("product-form").addEventListener("submit",async e=>{
   const btn = document.getElementById("product-submit");
   const alertEl = document.getElementById("product-modal-alert");
 
-  if(!payload.name || !payload.category_id){
-    showAlert(alertEl,"نام و دسته‌بندی الزامی است.");
+  if(!payload.name){
+    showAlert(alertEl,"نام محصول الزامی است.");
     return;
   }
 

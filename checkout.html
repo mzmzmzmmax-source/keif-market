@@ -1023,21 +1023,30 @@
       const productMap = new Map((productResult.data || []).map(p => [String(p.id), p]));
       const variantMap = new Map((variantResult.data || []).map(v => [String(v.id), v]));
 
-      productsInCart = entries.map(({ item }) => {
+      const unavailableItems = [];
+      const availableEntries = [];
+
+      entries.forEach(({ key, item }) => {
         const product = productMap.get(String(item.product_id));
         const variant = variantMap.get(String(item.variant_id));
+
+        // فقط ردیف نامعتبر از سبد حذف می‌شود؛ سایر محصولات سالم باقی می‌مانند.
         if (!product || product.is_active !== true || !variant || variant.is_active !== true ||
             !variant.colors || variant.colors.is_active !== true ||
             Number(variant.product_id) !== Number(item.product_id)) {
-          throw new Error("یکی از محصولات یا رنگ‌های سبد خرید دیگر فعال نیست.");
+          unavailableItems.push(product?.name || ("محصول شماره " + item.product_id));
+          delete cart[key];
+          return;
         }
+
         if (!Number.isFinite(Number(product.price)) || Number(product.price) < 0) {
-          throw new Error("قیمت یکی از محصولات معتبر نیست.");
+          throw new Error("قیمت محصول «" + product.name + "» معتبر نیست.");
         }
         if (Number(item.quantity) > Number(variant.stock)) {
-          throw new Error("تعداد درخواستی یکی از رنگ‌ها بیشتر از موجودی فروشگاه است.");
+          throw new Error("تعداد رنگ انتخاب‌شده برای «" + product.name + "» بیشتر از موجودی فروشگاه است.");
         }
-        return {
+
+        availableEntries.push({
           product_id:Number(product.id),
           variant_id:Number(variant.id),
           variant_name:variant.colors.name,
@@ -1045,14 +1054,37 @@
           name:product.name,
           price:Number(product.price),
           stock:Number(variant.stock)
-        };
+        });
       });
+
+      if (unavailableItems.length) {
+        localStorage.setItem("km_cart", JSON.stringify(cart));
+      }
+
+      productsInCart = availableEntries;
+
+      if (!productsInCart.length) {
+        cartItemsElement.textContent = unavailableItems.length
+          ? "محصولات غیرفعال از سبد حذف شدند. لطفاً از فروشگاه محصولات فعال را انتخاب کن."
+          : "سبد خرید شما خالی است.";
+        totalElement.textContent = formatPrice(0);
+        submitButton.disabled = true;
+        retryButton.style.display = "none";
+        if (unavailableItems.length) {
+          showMessage("این موارد دیگر قابل سفارش نیستند و از سبد حذف شدند: " + unavailableItems.join("، "), "error");
+        }
+        return;
+      }
 
       renderProducts();
 
       cartItemsElement.className = "";
       submitButton.disabled = false;
       retryButton.style.display = "none";
+
+      if (unavailableItems.length) {
+        showMessage("این محصول دیگر فعال نیست و از سبد حذف شد: " + unavailableItems.join("، ") + "؛ بقیه محصولات سالم باقی ماندند.", "error");
+      }
 
     } catch (error) {
       console.error("Cart loading error:", error);

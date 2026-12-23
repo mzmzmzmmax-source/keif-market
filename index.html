@@ -578,7 +578,7 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
       border: 1px solid var(--line);
       border-radius: 19px;
       overflow: hidden;
-      transition: box-shadow .2s, border-color .2s;
+      transition: transform .35s ease, box-shadow .2s, border-color .2s;
       box-shadow: 0 4px 18px #4b352008;
       display: flex;
       flex: 0 0 245px;
@@ -586,7 +586,27 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
       min-width: 0;
       flex-direction: column;
       scroll-snap-align: start;
-    }  
+    }
+
+    /* نمایش نرم برای تمام کارت‌های اسلایدر محصولات، نه فقط کارت‌های ابتدایی */
+    @keyframes productCardReveal {
+      from { opacity: 0; transform: translateY(18px) scale(.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    #productsGrid > .product {
+      animation: productCardReveal .6s cubic-bezier(.2,.7,.25,1) both;
+    }
+    #productsGrid > .product:nth-child(1) { animation-delay: .04s; }
+    #productsGrid > .product:nth-child(2) { animation-delay: .10s; }
+    #productsGrid > .product:nth-child(3) { animation-delay: .16s; }
+    #productsGrid > .product:nth-child(4) { animation-delay: .22s; }
+    #productsGrid > .product:nth-child(5) { animation-delay: .28s; }
+    #productsGrid > .product:nth-child(6) { animation-delay: .34s; }
+    #productsGrid > .product:nth-child(n+7) { animation-delay: .4s; }
+
+    @media (prefers-reduced-motion: reduce) {
+      #productsGrid > .product { animation: none; }
+    }
   
     .product:hover {  
       transform: translateY(-4px);  

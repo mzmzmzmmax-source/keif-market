@@ -3195,31 +3195,22 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
         }  
       });  
   
-      // انتقال به تسویه‌حساب در start و پیش از اتصال سایر کنترل‌ها انجام می‌شود.  
+      document.getElementById('checkout').onclick = () => {
+        const entries = Object.values(cart).filter(item =>
+          item && getProduct(item.product_id) && Number(item.variant_id) > 0 && getQuantity(item.quantity) > 0
+        );
+        if (!entries.length) {
+          toast('سبد خرید خالی است؛ ابتدا محصول و رنگ را انتخاب کن');
+          return;
+        }
+        window.location.href = 'checkout.html';
+      };  
     }  
   
-    function start() {
-      // ثبت زودهنگام دکمه ادامه سفارش؛ مستقل از خطاهای احتمالی کنترل‌های اسلایدر/گالری.
-      const checkoutButton = document.getElementById('checkout');
-      if (checkoutButton) {
-        checkoutButton.addEventListener('click', () => {
-          const entries = Object.values(cart).filter(item =>
-            item && Number.isInteger(Number(item.product_id)) &&
-            Number.isInteger(Number(item.variant_id)) && Number(item.variant_id) > 0 &&
-            getQuantity(item.quantity) > 0
-          );
-          if (!entries.length) {
-            toast('سبد خرید خالی است؛ ابتدا محصول و رنگ را انتخاب کن');
-            return;
-          }
-          checkoutButton.disabled = true;
-          checkoutButton.textContent = 'در حال انتقال به اطلاعات مشتری...';
-          window.location.assign('/checkout.html');
-        });
-      }
-      bindEvents();
-      renderCart();
-      loadStore();
+    function start() {  
+      bindEvents();  
+      renderCart();  
+      loadStore();  
     }  
   
     if (document.readyState === 'loading') {  

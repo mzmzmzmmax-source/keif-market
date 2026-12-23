@@ -14,6 +14,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap"></noscript>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <style>
     :root {
@@ -728,46 +729,11 @@
   const messageElement = document.getElementById("message");
   const orderForm = document.getElementById("orderForm");
 
+  let supabaseClient = null;
   let productsInCart = [];
   let totalAmount = 0;
   let isSubmitting = false;
   let orderCompleted = false;
-
-  async function fetchSupabaseRows(table, select, ids) {
-    const url = new URL("/rest/v1/" + table, SUPABASE_URL);
-    url.searchParams.set("select", select);
-    url.searchParams.set("id", "in.(" + ids.join(",") + ")");
-
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 8000);
-    try {
-      const response = await fetch(url.toString(), {
-        method: "GET",
-        headers: {
-          apikey: SUPABASE_KEY,
-          Authorization: "Bearer " + SUPABASE_KEY
-        },
-        signal: controller.signal,
-        cache: "no-store"
-      });
-      const body = await response.text();
-      if (!response.ok) {
-        throw new Error("دریافت " + table + " ناموفق بود (HTTP " + response.status + ").");
-      }
-      let rows;
-      try { rows = JSON.parse(body); }
-      catch { throw new Error("پاسخ اطلاعات " + table + " قابل خواندن نیست."); }
-      if (!Array.isArray(rows)) throw new Error("ساختار پاسخ " + table + " معتبر نیست.");
-      return rows;
-    } catch (error) {
-      if (error.name === "AbortError") {
-        throw new Error("دریافت اطلاعات کالا بیش از ۸ ثانیه طول کشید؛ دوباره تلاش کن.");
-      }
-      throw error;
-    } finally {
-      clearTimeout(timeoutId);
-    }
-  }
 
   function formatPrice(price) {
     return Number(price).toLocaleString("fa-IR") + " تومان";
@@ -971,7 +937,23 @@
     setLoading("در حال اتصال به فروشگاه...");
 
     try {
-      // دریافت مستقیم از Supabase REST؛ بدون وابستگی به بارگذاری CDN کتابخانه.
+      // بررسی بارگذاری کتابخانه
+      if (
+        !window.supabase ||
+        typeof window.supabase.createClient !== "function"
+      ) {
+        throw new Error(
+          "کتابخانه اتصال به فروشگاه بارگذاری نشده است. اینترنت را بررسی کن."
+        );
+      }
+
+      // ساخت اتصال
+      if (!supabaseClient) {
+        supabaseClient = window.supabase.createClient(
+          SUPABASE_URL,
+          SUPABASE_KEY
+        );
+      }
 
       // خواندن سبد خرید
       setLoading("در حال دریافت سبد خرید...");
@@ -1016,13 +998,30 @@
       const variantIds = entries.map(({ item }) => Number(item.variant_id));
       setLoading("در حال دریافت اطلاعات محصولات و رنگ‌ها...");
 
-      const [productRows, variantRows] = await Promise.all([
-        fetchSupabaseRows("products", "id,name,price,is_active", productIds),
-        fetchSupabaseRows("product_variants", "id,product_id,stock,is_active,colors(name,is_active)", variantIds)
+      let timeoutId;
+      const request = Promise.all([
+        supabaseClient.from("products").select("id,name,price,is_active").in("id", productIds),
+        supabaseClient.from("product_variants")
+          .select("id,product_id,stock,is_active,colors(name,is_active)")
+          .in("id", variantIds)
       ]);
+      const timeout = new Promise((resolve, reject) => {
+        timeoutId = setTimeout(() => reject(new Error("پاسخی از سرور دریافت نشد. اتصال اینترنت را بررسی کن و دوباره تلاش کن.")), 15000);
+      });
 
-      const productMap = new Map(productRows.map(p => [String(p.id), p]));
-      const variantMap = new Map(variantRows.map(v => [String(v.id), v]));
+      let results;
+      try {
+        results = await Promise.race([request, timeout]);
+      } finally {
+        clearTimeout(timeoutId);
+      }
+
+      const [productResult, variantResult] = results;
+      if (productResult.error) throw new Error("خطا در دریافت محصولات: " + productResult.error.message);
+      if (variantResult.error) throw new Error("خطا در دریافت رنگ‌ها: " + variantResult.error.message);
+
+      const productMap = new Map((productResult.data || []).map(p => [String(p.id), p]));
+      const variantMap = new Map((variantResult.data || []).map(v => [String(v.id), v]));
 
       const unavailableItems = [];
       const availableEntries = [];
@@ -1118,7 +1117,7 @@
 
     if (isSubmitting || orderCompleted) return;
 
-    if (!productsInCart.length) {
+    if (!productsInCart.length || !supabaseClient) {
       showMessage(
         "سبد خرید هنوز آماده نیست. ابتدا دریافت محصولات را کامل کن.",
         "error"

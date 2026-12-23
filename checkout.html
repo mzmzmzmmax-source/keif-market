@@ -395,6 +395,89 @@
       margin-top: 15px;
     }
 
+    .payment-loading {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 22px;
+      background: rgba(48, 37, 30, .48);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+    }
+
+    .payment-loading.is-visible {
+      display: flex;
+    }
+
+    .payment-loading-card {
+      width: min(100%, 390px);
+      padding: 30px 24px;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: var(--paper);
+      box-shadow: 0 22px 70px #21160f35;
+      text-align: center;
+    }
+
+    .payment-loading-spinner {
+      width: 54px;
+      height: 54px;
+      margin: 0 auto 17px;
+      border: 4px solid var(--brown-light);
+      border-top-color: var(--brown);
+      border-radius: 50%;
+      animation: payment-spin .85s linear infinite;
+    }
+
+    .payment-loading-card h2 {
+      margin: 0 0 7px;
+      color: var(--ink);
+      font-size: 17px;
+    }
+
+    .payment-loading-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 2;
+    }
+
+    .payment-loading-track {
+      height: 5px;
+      margin-top: 21px;
+      overflow: hidden;
+      border-radius: 99px;
+      background: var(--brown-light);
+    }
+
+    .payment-loading-track span {
+      display: block;
+      width: 38%;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--brown);
+      animation: payment-progress 1.6s ease-in-out infinite;
+    }
+
+    @keyframes payment-spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes payment-progress {
+      0% { transform: translateX(180%); }
+      100% { transform: translateX(-280%); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .payment-loading-spinner,
+      .payment-loading-track span {
+        animation-duration: 3s;
+      }
+    }
+
     .footer {
       text-align: center;
       padding: 20px;
@@ -491,6 +574,15 @@
 </head>
 
 <body>
+
+  <div id="paymentLoading" class="payment-loading" role="status" aria-live="polite" aria-hidden="true">
+    <div class="payment-loading-card">
+      <div class="payment-loading-spinner" aria-hidden="true"></div>
+      <h2>در حال اتصال به درگاه پرداخت</h2>
+      <p>درخواست پرداخت شما در حال آماده‌سازی است؛ لطفاً این صفحه را نبندید.</p>
+      <div class="payment-loading-track" aria-hidden="true"><span></span></div>
+    </div>
+  </div>
 
   <div class="topline">
     خرید آسان و ثبت سفارش اینترنتی از کیف مارکت
@@ -728,6 +820,12 @@
   const retryButton = document.getElementById("retryButton");
   const messageElement = document.getElementById("message");
   const orderForm = document.getElementById("orderForm");
+  const paymentLoading = document.getElementById("paymentLoading");
+
+  function setPaymentLoading(visible) {
+    paymentLoading.classList.toggle("is-visible", visible);
+    paymentLoading.setAttribute("aria-hidden", visible ? "false" : "true");
+  }
 
   let supabaseClient = null;
   let productsInCart = [];
@@ -1136,8 +1234,9 @@
     }
 
     isSubmitting = true;
+    setPaymentLoading(true);
     submitButton.disabled = true;
-    submitButton.textContent = "در حال ثبت سفارش...";
+    submitButton.textContent = "در حال آماده‌سازی درگاه پرداخت...";
     retryButton.style.display = "none";
     hideMessage();
 
@@ -1193,6 +1292,7 @@
       window.location.assign(paymentUrl.toString());
 
     } catch (error) {
+      setPaymentLoading(false);
       console.error("Order submission error:", error);
 
       const errorText = error.name === "AbortError"

@@ -2016,8 +2016,8 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
       }
       grid.scrollBy({ left: delta, top: 0, behavior: 'smooth' });
     };
-    productsNext?.addEventListener('click', () => scrollProducts(-1));
-    productsPrev?.addEventListener('click', () => scrollProducts(1));
+    productsNext?.addEventListener('click', () => scrollProducts(1));
+    productsPrev?.addEventListener('click', () => scrollProducts(-1));
 
     // کشیدن اسلایدر با ماوس در دسکتاپ؛ لمس طبیعی در موبایل حفظ می‌شود.
     let productDrag = null;

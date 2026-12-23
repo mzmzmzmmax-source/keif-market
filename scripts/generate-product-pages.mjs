@@ -83,6 +83,7 @@ function productHtml(p, images, variants) {
   const firstImage = gallery[0] ? esc(gallery[0].image_url) : '';
   return '<!doctype html>\n<html lang="fa" dir="rtl"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f5efe5">' +
+    '<link rel="icon" type="image/png" sizes="64x64" href="/favicon.png?v=1"><link rel="apple-touch-icon" href="/favicon.png?v=1">' +
     '<link rel="preconnect" href="https://vtderzmdfobjrgbzrwmm.supabase.co" crossorigin>' +
     '<link rel="dns-prefetch" href="//vtderzmdfobjrgbzrwmm.supabase.co">' +
     (firstImage ? '<link rel="preload" as="image" href="' + firstImage + '" fetchpriority="high">' : '') +

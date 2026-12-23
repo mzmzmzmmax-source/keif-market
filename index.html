@@ -1996,21 +1996,25 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
 
     const productsNext = document.getElementById('productsNext');
     const productsPrev = document.getElementById('productsPrev');
-    // حرکت کنترل‌ها بر اساس جهت بصری کارت‌ها؛ مستقل از مدل scrollLeft در RTL مرورگرها.
+    // کنترل فلش‌ها با اختلاف موقعیت واقعی کارت و ریل؛ بدون scrollIntoView.
     const scrollProducts = direction => {
       const railRect = grid.getBoundingClientRect();
       const cards = Array.from(grid.querySelectorAll('.product'));
       if (!cards.length) return;
-      const epsilon = 3;
-      let target = null;
+      const epsilon = 4;
+      let delta = 0;
       if (direction < 0) {
-        // فلش چپ: کارت بعدی که بیرونِ لبه چپ ریل قرار دارد.
-        target = cards.find(card => card.getBoundingClientRect().left < railRect.left - epsilon);
+        // فلش چپ: نزدیک‌ترین کارت خارج‌شده از لبه چپ را وارد دید کن.
+        const card = cards.find(item => item.getBoundingClientRect().left < railRect.left - epsilon);
+        if (!card) return;
+        delta = card.getBoundingClientRect().left - railRect.left;
       } else {
-        // فلش راست: کارت قبلی که بیرونِ لبه راست ریل قرار دارد.
-        target = [...cards].reverse().find(card => card.getBoundingClientRect().right > railRect.right + epsilon);
+        // فلش راست: نزدیک‌ترین کارت خارج‌شده از لبه راست را وارد دید کن.
+        const card = [...cards].reverse().find(item => item.getBoundingClientRect().right > railRect.right + epsilon);
+        if (!card) return;
+        delta = card.getBoundingClientRect().right - railRect.right;
       }
-      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+      grid.scrollBy({ left: delta, top: 0, behavior: 'smooth' });
     };
     productsNext?.addEventListener('click', () => scrollProducts(-1));
     productsPrev?.addEventListener('click', () => scrollProducts(1));

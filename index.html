@@ -1996,10 +1996,21 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
 
     const productsNext = document.getElementById('productsNext');
     const productsPrev = document.getElementById('productsPrev');
+    // حرکت کنترل‌ها بر اساس جهت بصری کارت‌ها؛ مستقل از مدل scrollLeft در RTL مرورگرها.
     const scrollProducts = direction => {
-      const card = grid.querySelector('.product');
-      const distance = card ? card.getBoundingClientRect().width + 17 : 260;
-      grid.scrollBy({ left: direction * distance, behavior: 'smooth' });
+      const railRect = grid.getBoundingClientRect();
+      const cards = Array.from(grid.querySelectorAll('.product'));
+      if (!cards.length) return;
+      const epsilon = 3;
+      let target = null;
+      if (direction < 0) {
+        // فلش چپ: کارت بعدی که بیرونِ لبه چپ ریل قرار دارد.
+        target = cards.find(card => card.getBoundingClientRect().left < railRect.left - epsilon);
+      } else {
+        // فلش راست: کارت قبلی که بیرونِ لبه راست ریل قرار دارد.
+        target = [...cards].reverse().find(card => card.getBoundingClientRect().right > railRect.right + epsilon);
+      }
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
     };
     productsNext?.addEventListener('click', () => scrollProducts(-1));
     productsPrev?.addEventListener('click', () => scrollProducts(1));

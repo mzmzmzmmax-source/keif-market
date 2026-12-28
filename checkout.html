@@ -1121,14 +1121,42 @@
       const productMap = new Map((productResult.data || []).map(p => [String(p.id), p]));
       const variantMap = new Map((variantResult.data || []).map(v => [String(v.id), v]));
 
-      productsInCart = entries.map(({ item }) => {
+      // فقط اقلامی که محصول یا رنگشان حذف/غیرفعال شده از سبد پاک می‌شوند؛
+      // اقلام سالم بدون تغییر باقی می‌مانند.
+      const validEntries = [];
+      const invalidKeys = [];
+
+      entries.forEach(({ key, item }) => {
         const product = productMap.get(String(item.product_id));
         const variant = variantMap.get(String(item.variant_id));
         if (!product || product.is_active !== true || !variant || variant.is_active !== true ||
             !variant.colors || variant.colors.is_active !== true ||
             Number(variant.product_id) !== Number(item.product_id)) {
-          throw new Error("یکی از محصولات یا رنگ‌های سبد خرید دیگر فعال نیست.");
+          invalidKeys.push(key);
+          return;
         }
+        validEntries.push({ key, item, product, variant });
+      });
+
+      if (invalidKeys.length) {
+        invalidKeys.forEach(key => { delete cart[key]; });
+        localStorage.setItem("km_cart", JSON.stringify(cart));
+        showMessage(
+          "یک یا چند محصول ناموجود یا غیرفعال از سبد خرید حذف شد؛ سایر محصولات حفظ شدند.",
+          "error"
+        );
+      }
+
+      if (!validEntries.length) {
+        productsInCart = [];
+        cartItemsElement.textContent = "سبد خرید شما محصول فعالی ندارد. لطفاً محصولات دیگری انتخاب کن.";
+        totalElement.textContent = formatPrice(0);
+        submitButton.disabled = true;
+        retryButton.style.display = "none";
+        return;
+      }
+
+      productsInCart = validEntries.map(({ item, product, variant }) => {
         if (!Number.isFinite(Number(product.price)) || Number(product.price) < 0) {
           throw new Error("قیمت یکی از محصولات معتبر نیست.");
         }

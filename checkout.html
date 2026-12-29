@@ -14,7 +14,17 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap"></noscript>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+  // بارگذاری غیرمسدودکننده کتابخانه؛ صفحه قبل از پاسخ CDN قابل نمایش می‌شود.
+  window.__kmSupabaseReady = new Promise((resolve, reject) => {
+    const sdk = document.createElement("script");
+    sdk.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+    sdk.async = true;
+    sdk.onload = resolve;
+    sdk.onerror = () => reject(new Error("بارگذاری ارتباط با فروشگاه ناموفق بود. اتصال اینترنت را بررسی و دوباره تلاش کن."));
+    document.head.appendChild(sdk);
+  });
+</script>
 
   <style>
     :root {
@@ -570,10 +580,56 @@
         font-size: 23px;
       }
     }
+    .page-loading {
+      position: fixed;
+      inset: 0;
+      z-index: 9998;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(247, 242, 233, .97);
+      transition: opacity .25s ease, visibility .25s ease;
+    }
+    .page-loading.is-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .page-loading-card {
+      width: min(340px, 100%);
+      padding: 28px 22px;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: var(--paper);
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+    .page-loading-spinner {
+      width: 42px;
+      height: 42px;
+      margin: 0 auto 15px;
+      border: 4px solid var(--brown-light);
+      border-top-color: var(--brown);
+      border-radius: 50%;
+      animation: km-page-spin .8s linear infinite;
+    }
+    .page-loading-card strong { display: block; margin-bottom: 5px; }
+    .page-loading-card p { margin: 0; color: var(--muted); font-size: 13px; }
+    @keyframes km-page-spin { to { transform: rotate(360deg); } }
+
   </style>
 </head>
 
 <body>
+
+  <div id="pageLoading" class="page-loading" role="status" aria-live="polite">
+    <div class="page-loading-card">
+      <div class="page-loading-spinner" aria-hidden="true"></div>
+      <strong>در حال آماده‌سازی فرم سفارش</strong>
+      <p>لطفاً چند لحظه صبر کن؛ اطلاعات سبد خرید در حال دریافت است.</p>
+    </div>
+  </div>
 
   <div id="paymentLoading" class="payment-loading" role="status" aria-live="polite" aria-hidden="true">
     <div class="payment-loading-card">
@@ -1035,14 +1091,17 @@
     setLoading("در حال اتصال به فروشگاه...");
 
     try {
-      // بررسی بارگذاری کتابخانه
-      if (
-        !window.supabase ||
-        typeof window.supabase.createClient !== "function"
-      ) {
-        throw new Error(
-          "کتابخانه اتصال به فروشگاه بارگذاری نشده است. اینترنت را بررسی کن."
-        );
+      // منتظر SDK می‌مانیم، اما بارگذاری آن دیگر رندر صفحه را متوقف نمی‌کند.
+      await Promise.race([
+        window.__kmSupabaseReady,
+        new Promise((_, reject) => setTimeout(
+          () => reject(new Error("اتصال اولیه به فروشگاه بیش از حد طول کشید. دوباره تلاش کن.")),
+          12000
+        ))
+      ]);
+
+      if (!window.supabase || typeof window.supabase.createClient !== "function") {
+        throw new Error("کتابخانه اتصال به فروشگاه آماده نشد. دوباره تلاش کن.");
       }
 
       // ساخت اتصال
@@ -1190,6 +1249,8 @@
       showLoadError(
         error.message || "دریافت سبد خرید با خطا مواجه شد."
       );
+    } finally {
+      document.getElementById("pageLoading")?.classList.add("is-hidden");
     }
   }
 

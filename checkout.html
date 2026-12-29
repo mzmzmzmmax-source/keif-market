@@ -1215,12 +1215,51 @@
         return;
       }
 
-      productsInCart = validEntries.map(({ item, product, variant }) => {
+      // اگر موجودی از زمان افزودن محصول به سبد کمتر شده باشد،
+      // تعداد را به موجودی واقعی محدود می‌کنیم؛ رنگ کاملاً ناموجود حذف می‌شود.
+      const stockAdjustedKeys = [];
+      const soldOutKeys = [];
+      const availableEntries = [];
+
+      validEntries.forEach(({ key, item, product, variant }) => {
+        const stock = Number(variant.stock);
+        if (!Number.isFinite(stock) || stock < 0) {
+          throw new Error("موجودی یکی از رنگ‌ها معتبر نیست.");
+        }
+        if (stock === 0) {
+          soldOutKeys.push(key);
+          return;
+        }
+        if (Number(item.quantity) > stock) {
+          item.quantity = stock;
+          cart[key] = item;
+          stockAdjustedKeys.push(key);
+        }
+        availableEntries.push({ item, product, variant });
+      });
+
+      [...invalidKeys, ...soldOutKeys].forEach(key => { delete cart[key]; });
+      if (invalidKeys.length || soldOutKeys.length || stockAdjustedKeys.length) {
+        localStorage.setItem("km_cart", JSON.stringify(cart));
+        const messages = [];
+        if (invalidKeys.length) messages.push("محصولات غیرفعال حذف شدند");
+        if (soldOutKeys.length) messages.push("رنگ‌های ناموجود حذف شدند");
+        if (stockAdjustedKeys.length) messages.push("تعداد بعضی محصولات با موجودی فعلی هماهنگ شد");
+        showMessage(messages.join("؛ ") + "؛ لطفاً سبد خرید را بررسی کن.", "error");
+      }
+
+      if (!availableEntries.length) {
+        productsInCart = [];
+        cartItemsElement.textContent = "سبد خرید شما محصول موجودی ندارد. لطفاً محصولات دیگری انتخاب کن.";
+        totalElement.textContent = formatPrice(0);
+        submitButton.disabled = true;
+        retryButton.style.display = "none";
+        return;
+      }
+
+      productsInCart = availableEntries.map(({ item, product, variant }) => {
         if (!Number.isFinite(Number(product.price)) || Number(product.price) < 0) {
           throw new Error("قیمت یکی از محصولات معتبر نیست.");
-        }
-        if (Number(item.quantity) > Number(variant.stock)) {
-          throw new Error("تعداد درخواستی یکی از رنگ‌ها بیشتر از موجودی فروشگاه است.");
         }
         return {
           product_id:Number(product.id),

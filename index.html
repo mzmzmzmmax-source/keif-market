@@ -2756,7 +2756,7 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
     function openLinkedProduct() {
       const id = new URLSearchParams(window.location.search).get('product');
       if (id && /^[1-9][0-9]*$/.test(id)) {
-        window.location.replace('/product/' + id + '/');
+        openProductDetails(Number(id), false);
       }
     }
 

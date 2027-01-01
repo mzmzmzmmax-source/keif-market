@@ -3205,6 +3205,9 @@ old controls css    .hero-art.is-loading .hero-slide-hit { pointer-events: none;
           toast('سبد خرید خالی است؛ ابتدا محصول و رنگ را انتخاب کن');
           return;
         }
+        const checkoutButton = document.getElementById('checkout');
+        checkoutButton.disabled = true;
+        checkoutButton.textContent = '⏳ در حال انتقال به اطلاعات مشتری...';
         window.location.href = 'checkout.html';
       };  
     }  
